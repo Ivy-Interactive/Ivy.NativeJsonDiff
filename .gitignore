@@ -1,0 +1,22 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+*.nupkg
+nupkg/
+nupkg_signed/
+
+## Rust
+src/RustServer/target/
+src/RustServer/artifacts/
+
+## IDE
+.vs/
+.vscode/
+.idea/
+*.swp
+
+## OS
+.DS_Store
+Thumbs.db

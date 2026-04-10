@@ -1,0 +1,186 @@
+name: Publish Ivy.NativeJsonDiff
+
+permissions:
+  contents: write
+  id-token: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Package version (e.g. 1.0.0)'
+        required: true
+        type: string
+  push:
+    tags: ['v*']
+
+jobs:
+  build-rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            target: x86_64-pc-windows-msvc
+            os: windows-latest
+            lib: rustserver.dll
+          - rid: win-arm64
+            target: aarch64-pc-windows-msvc
+            os: windows-latest
+            lib: rustserver.dll
+          - rid: linux-x64
+            target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            lib: librustserver.so
+          - rid: linux-arm64
+            target: aarch64-unknown-linux-gnu
+            os: ubuntu-latest
+            lib: librustserver.so
+          - rid: linux-musl-x64
+            target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+            lib: librustserver.so
+          - rid: linux-musl-arm64
+            target: aarch64-unknown-linux-musl
+            os: ubuntu-latest
+            lib: librustserver.so
+          - rid: osx-x64
+            target: x86_64-apple-darwin
+            os: macos-latest
+            lib: librustserver.dylib
+          - rid: osx-arm64
+            target: aarch64-apple-darwin
+            os: macos-latest
+            lib: librustserver.dylib
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install cross (Linux cross-compilation)
+        if: runner.os == 'Linux' && matrix.target != 'x86_64-unknown-linux-gnu'
+        run: cargo install cross --git https://github.com/cross-rs/cross
+
+      - name: Install cross (Windows ARM64)
+        if: runner.os == 'Windows' && matrix.target == 'aarch64-pc-windows-msvc'
+        run: rustup target add aarch64-pc-windows-msvc
+
+      - name: Build Rust (native)
+        if: (runner.os != 'Linux' || matrix.target == 'x86_64-unknown-linux-gnu') && !(runner.os == 'Windows' && matrix.target == 'aarch64-pc-windows-msvc')
+        working-directory: src/RustServer
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Build Rust (cross)
+        if: runner.os == 'Linux' && matrix.target != 'x86_64-unknown-linux-gnu'
+        working-directory: src/RustServer
+        run: cross build --release --target ${{ matrix.target }}
+
+      - name: Build Rust (Windows ARM64 cross)
+        if: runner.os == 'Windows' && matrix.target == 'aarch64-pc-windows-msvc'
+        working-directory: src/RustServer
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Build Rust (macOS cross)
+        if: runner.os == 'macOS' && matrix.target != runner.arch
+        working-directory: src/RustServer
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Upload native binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.rid }}
+          path: src/RustServer/target/${{ matrix.target }}/release/${{ matrix.lib }}
+
+  pack-sign-publish:
+    needs: build-rust
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Download all native binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: src/RustServer/artifacts/native/
+
+      - name: Reorganize artifacts
+        run: |
+          cd src/RustServer/artifacts/native
+          for dir in native-*/; do
+            rid="${dir#native-}"
+            rid="${rid%/}"
+            mkdir -p "$rid"
+            mv "$dir"/* "$rid/" 2>/dev/null || true
+            rmdir "$dir" 2>/dev/null || true
+          done
+          find . -type f | head -20
+
+      - name: Determine version
+        id: version
+        run: |
+          if [ -n "${{ inputs.version }}" ]; then
+            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            TAG="${GITHUB_REF#refs/tags/v}"
+            echo "version=$TAG" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pack NuGet
+        run: |
+          dotnet pack src/Ivy.NativeJsonDiff/Ivy.NativeJsonDiff.csproj \
+            --configuration Release \
+            --output ./nupkg \
+            /p:Version=${{ steps.version.outputs.version }}
+
+      - name: NuGet login
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: rorychatt-ivy
+
+      - name: Clean NuGet output before signing
+        run: |
+          find ./nupkg -mindepth 1 -maxdepth 1 -not -name "*.nupkg" -exec rm -rf {} +
+          mkdir -p ./nupkg_signed
+
+      - name: Sign NuGet packages
+        uses: sslcom/esigner-codesign@develop
+        with:
+          command: batch_sign
+          username: ${{ secrets.SSL_COM_USERNAME }}
+          password: ${{ secrets.SSL_COM_PASSWORD }}
+          credential_id: ${{ secrets.SSL_COM_CREDENTIAL_ID }}
+          totp_secret: ${{ secrets.SSL_COM_TOTP_SECRET }}
+          malware_block: true
+          dir_path: nupkg
+          output_path: nupkg_signed
+
+      - name: Overwrite with signed NuGet
+        run: cp -f ./nupkg_signed/*.nupkg ./nupkg/
+
+      - name: Push to NuGet
+        run: |
+          dotnet nuget push ./nupkg/*.nupkg \
+            --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
+            --source https://api.nuget.org/v3/index.json \
+            --skip-duplicate
+
+      - name: Publish summary
+        if: always()
+        run: |
+          echo "## Ivy.NativeJsonDiff Published!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Version: ${{ steps.version.outputs.version }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **NuGet**: [Ivy.NativeJsonDiff](https://www.nuget.org/packages/Ivy.NativeJsonDiff)" >> $GITHUB_STEP_SUMMARY
