@@ -136,5 +136,38 @@ fn bench_ffi_round_trip(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, bench_pure_rust_diff, bench_ffi_round_trip);
+fn bench_apply(c: &mut Criterion) {
+    let mut group = c.benchmark_group("pure_rust_apply");
+
+    let cases: Vec<(&str, (String, String))> = vec![
+        ("Small", generate_flat_object(10, 5)),
+        ("Medium", generate_flat_object(100, 10)),
+        ("Large", generate_flat_object(1000, 10)),
+        ("DeepNested", generate_deep_nested(10, 1, 2)),
+        ("ArrayHeavy", generate_array_heavy(150)),
+    ];
+
+    for (name, (old_str, new_str)) in &cases {
+        let old: Value = serde_json::from_str(old_str).unwrap();
+        let new_val: Value = serde_json::from_str(new_str).unwrap();
+        let patch_ops = json_patch::diff(&old, &new_val);
+
+        group.bench_with_input(BenchmarkId::new("json_patch_apply", name), name, |b, _| {
+            b.iter(|| {
+                let mut doc = old.clone();
+                json_patch::patch(&mut doc, &patch_ops).unwrap();
+                black_box(&doc);
+            });
+        });
+    }
+
+    group.finish();
+}
+
+criterion_group!(
+    benches,
+    bench_pure_rust_diff,
+    bench_ffi_round_trip,
+    bench_apply
+);
 criterion_main!(benches);
