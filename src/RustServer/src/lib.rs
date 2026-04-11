@@ -103,3 +103,164 @@ pub unsafe extern "C" fn rustserver_diff_trees(
     }
     std::ptr::null_mut()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ffi::CStr;
+
+    /// Calls rustserver_diff_trees with two JSON strings, returns the patch as Option<String>.
+    fn diff(old: &str, new: &str) -> Option<String> {
+        let mut out_len: i32 = 0;
+        let result = unsafe {
+            rustserver_diff_trees(
+                old.as_ptr() as *const u8,
+                old.len() as i32,
+                new.as_ptr() as *const u8,
+                new.len() as i32,
+                &mut out_len,
+            )
+        };
+        if result.is_null() {
+            None
+        } else {
+            let s = unsafe { CStr::from_ptr(result) }
+                .to_string_lossy()
+                .into_owned();
+            unsafe { rustserver_free_string(result) };
+            Some(s)
+        }
+    }
+
+    #[test]
+    fn test_null_old_pointer() {
+        let new_json = b"{\"a\":1}";
+        let mut out_len: i32 = -1;
+        let result = unsafe {
+            rustserver_diff_trees(
+                std::ptr::null(),
+                5,
+                new_json.as_ptr(),
+                new_json.len() as i32,
+                &mut out_len,
+            )
+        };
+        assert!(result.is_null());
+        assert_eq!(out_len, 0);
+    }
+
+    #[test]
+    fn test_null_new_pointer() {
+        let old_json = b"{\"a\":1}";
+        let mut out_len: i32 = -1;
+        let result = unsafe {
+            rustserver_diff_trees(
+                old_json.as_ptr(),
+                old_json.len() as i32,
+                std::ptr::null(),
+                5,
+                &mut out_len,
+            )
+        };
+        assert!(result.is_null());
+        assert_eq!(out_len, 0);
+    }
+
+    #[test]
+    fn test_zero_length_old() {
+        let new_json = b"{\"a\":1}";
+        let mut out_len: i32 = -1;
+        let result = unsafe {
+            rustserver_diff_trees(
+                new_json.as_ptr(),
+                0,
+                new_json.as_ptr(),
+                new_json.len() as i32,
+                &mut out_len,
+            )
+        };
+        assert!(result.is_null());
+        assert_eq!(out_len, 0);
+    }
+
+    #[test]
+    fn test_zero_length_new() {
+        let old_json = b"{\"a\":1}";
+        let mut out_len: i32 = -1;
+        let result = unsafe {
+            rustserver_diff_trees(
+                old_json.as_ptr(),
+                old_json.len() as i32,
+                old_json.as_ptr(),
+                0,
+                &mut out_len,
+            )
+        };
+        assert!(result.is_null());
+        assert_eq!(out_len, 0);
+    }
+
+    #[test]
+    fn test_invalid_json() {
+        let invalid = b"not json at all";
+        let valid = b"{\"a\":1}";
+        let mut out_len: i32 = -1;
+        let result = unsafe {
+            rustserver_diff_trees(
+                invalid.as_ptr(),
+                invalid.len() as i32,
+                valid.as_ptr(),
+                valid.len() as i32,
+                &mut out_len,
+            )
+        };
+        assert!(result.is_null());
+        assert_eq!(out_len, 0);
+    }
+
+    #[test]
+    fn test_identical_json() {
+        let result = diff(r#"{"a":1}"#, r#"{"a":1}"#);
+        assert!(result.is_none());
+    }
+
+    #[test]
+    fn test_simple_replace() {
+        let result = diff(r#"{"a":1}"#, r#"{"a":2}"#).expect("expected a patch");
+        assert!(result.contains("replace"));
+        assert!(result.contains("/a"));
+    }
+
+    #[test]
+    fn test_add_key() {
+        let result = diff(r#"{"a":1}"#, r#"{"a":1,"b":2}"#).expect("expected a patch");
+        assert!(result.contains("add"));
+        assert!(result.contains("/b"));
+    }
+
+    #[test]
+    fn test_remove_key() {
+        let result = diff(r#"{"a":1,"b":2}"#, r#"{"a":1}"#).expect("expected a patch");
+        assert!(result.contains("remove"));
+        assert!(result.contains("/b"));
+    }
+
+    #[test]
+    fn test_nested_object_diff() {
+        let result = diff(r#"{"a":{"b":1}}"#, r#"{"a":{"b":2}}"#).expect("expected a patch");
+        assert!(result.contains("replace"));
+        assert!(result.contains("/a/b"));
+    }
+
+    #[test]
+    fn test_array_diff() {
+        let result = diff(r#"{"a":[1,2]}"#, r#"{"a":[1,3]}"#).expect("expected a patch");
+        assert!(result.contains("/a/1"));
+    }
+
+    #[test]
+    fn test_free_null_pointer() {
+        // Should not crash
+        unsafe { rustserver_free_string(std::ptr::null_mut()) };
+    }
+}
