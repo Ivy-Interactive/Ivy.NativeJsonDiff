@@ -4,7 +4,7 @@
     <Authors>Ivy Interactive</Authors>
     <Company>Ivy Interactive</Company>
     <Copyright>Copyright 2026 Ivy Interactive</Copyright>
-    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/Ivy-Interactive/Ivy.NativeJsonDiff</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
