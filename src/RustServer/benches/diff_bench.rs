@@ -12,6 +12,13 @@ extern "C" {
         new_json_len: i32,
         out_len: *mut i32,
     ) -> *mut c_char;
+    fn rustserver_apply_patch(
+        json_ptr: *const u8,
+        json_len: i32,
+        patch_ptr: *const u8,
+        patch_len: i32,
+        out_len: *mut i32,
+    ) -> *mut c_char;
     fn rustserver_free_string(s: *mut c_char);
 }
 
@@ -156,10 +163,57 @@ fn bench_apply(c: &mut Criterion) {
     group.finish();
 }
 
+fn bench_ffi_apply(c: &mut Criterion) {
+    let mut group = c.benchmark_group("ffi_apply");
+
+    let cases: Vec<(&str, (String, String))> = vec![
+        ("Small", generate_flat_object(10, 5)),
+        ("Medium", generate_flat_object(100, 10)),
+        ("Large", generate_flat_object(1000, 10)),
+        ("DeepNested", generate_deep_nested(10, 1, 2)),
+        ("ArrayHeavy", generate_array_heavy(150)),
+    ];
+
+    for (name, (old_str, new_str)) in &cases {
+        let old: Value = serde_json::from_str(old_str).unwrap();
+        let new_val: Value = serde_json::from_str(new_str).unwrap();
+        let patch_ops = json_patch::diff(&old, &new_val);
+        let patch_json = serde_json::to_string(&patch_ops).unwrap();
+        let doc_bytes = old_str.as_bytes();
+        let patch_bytes = patch_json.as_bytes();
+
+        group.bench_with_input(
+            BenchmarkId::new("rustserver_apply_patch", name),
+            name,
+            |b, _| {
+                b.iter(|| {
+                    let mut out_len: i32 = 0;
+                    let result = unsafe {
+                        rustserver_apply_patch(
+                            black_box(doc_bytes.as_ptr()),
+                            doc_bytes.len() as i32,
+                            black_box(patch_bytes.as_ptr()),
+                            patch_bytes.len() as i32,
+                            &mut out_len,
+                        )
+                    };
+                    if !result.is_null() {
+                        let _s = unsafe { CStr::from_ptr(result) };
+                        unsafe { rustserver_free_string(result) };
+                    }
+                });
+            },
+        );
+    }
+
+    group.finish();
+}
+
 criterion_group!(
     benches,
     bench_pure_rust_diff,
     bench_ffi_round_trip,
-    bench_apply
+    bench_apply,
+    bench_ffi_apply
 );
 criterion_main!(benches);
