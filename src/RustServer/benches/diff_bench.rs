@@ -69,16 +69,20 @@ fn generate_array_heavy(count: usize) -> (String, String) {
     )
 }
 
-fn bench_pure_rust_diff(c: &mut Criterion) {
-    let mut group = c.benchmark_group("pure_rust_diff");
-
-    let cases: Vec<(&str, (String, String))> = vec![
+fn benchmark_cases() -> Vec<(&'static str, (String, String))> {
+    vec![
         ("Small", generate_flat_object(10, 5)),
         ("Medium", generate_flat_object(100, 10)),
         ("Large", generate_flat_object(1000, 10)),
         ("DeepNested", generate_deep_nested(10, 1, 2)),
         ("ArrayHeavy", generate_array_heavy(150)),
-    ];
+    ]
+}
+
+fn bench_pure_rust_diff(c: &mut Criterion) {
+    let mut group = c.benchmark_group("pure_rust_diff");
+
+    let cases = benchmark_cases();
 
     for (name, (old_str, new_str)) in &cases {
         let old: Value = serde_json::from_str(old_str).unwrap();
@@ -97,13 +101,7 @@ fn bench_pure_rust_diff(c: &mut Criterion) {
 fn bench_ffi_round_trip(c: &mut Criterion) {
     let mut group = c.benchmark_group("ffi_round_trip");
 
-    let cases: Vec<(&str, (String, String))> = vec![
-        ("Small", generate_flat_object(10, 5)),
-        ("Medium", generate_flat_object(100, 10)),
-        ("Large", generate_flat_object(1000, 10)),
-        ("DeepNested", generate_deep_nested(10, 1, 2)),
-        ("ArrayHeavy", generate_array_heavy(150)),
-    ];
+    let cases = benchmark_cases();
 
     for (name, (old_str, new_str)) in &cases {
         let old_bytes = old_str.as_bytes();
@@ -139,13 +137,7 @@ fn bench_ffi_round_trip(c: &mut Criterion) {
 fn bench_apply(c: &mut Criterion) {
     let mut group = c.benchmark_group("pure_rust_apply");
 
-    let cases: Vec<(&str, (String, String))> = vec![
-        ("Small", generate_flat_object(10, 5)),
-        ("Medium", generate_flat_object(100, 10)),
-        ("Large", generate_flat_object(1000, 10)),
-        ("DeepNested", generate_deep_nested(10, 1, 2)),
-        ("ArrayHeavy", generate_array_heavy(150)),
-    ];
+    let cases = benchmark_cases();
 
     for (name, (old_str, new_str)) in &cases {
         let old: Value = serde_json::from_str(old_str).unwrap();
