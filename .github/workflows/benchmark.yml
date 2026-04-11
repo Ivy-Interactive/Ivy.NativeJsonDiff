@@ -1,0 +1,49 @@
+name: Benchmarks
+
+on:
+  push:
+    branches: ['release/*']
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  benchmarks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build Rust native lib
+        run: cargo build --release --manifest-path src/RustServer/Cargo.toml
+
+      - name: Run .NET benchmarks
+        run: dotnet run -c Release --project src/Ivy.NativeJsonDiff.Benchmarks -- --artifacts ./BenchmarkDotNet.Artifacts
+
+      - name: Run Rust benchmarks
+        working-directory: src/RustServer
+        run: cargo bench
+
+      - name: Upload BenchmarkDotNet artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmarkdotnet-results
+          path: BenchmarkDotNet.Artifacts/
+
+      - name: Upload criterion reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: criterion-results
+          path: src/RustServer/target/criterion/
+
+      - name: Benchmark summary
+        if: always()
+        run: |
+          echo "## Benchmark Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- .NET BenchmarkDotNet artifacts uploaded" >> $GITHUB_STEP_SUMMARY
+          echo "- Rust criterion HTML reports uploaded" >> $GITHUB_STEP_SUMMARY
