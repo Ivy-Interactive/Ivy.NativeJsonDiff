@@ -5,6 +5,7 @@ use std::os::raw::c_char;
 // We provide purely memory-safe stateless math computations.
 
 #[unsafe(no_mangle)]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub extern "C" fn rustserver_free_string(s: *mut c_char) {
     if s.is_null() {
         return;
@@ -17,6 +18,7 @@ pub extern "C" fn rustserver_free_string(s: *mut c_char) {
 /// Computes the JSON patch delta array statically.
 /// If `out_len` > 0, the returned pointer is a valid UTF-8 CString you must free via `rustserver_free_string`.
 #[unsafe(no_mangle)]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub extern "C" fn rustserver_diff_trees(
     old_json_ptr: *const u8,
     old_json_len: i32,
