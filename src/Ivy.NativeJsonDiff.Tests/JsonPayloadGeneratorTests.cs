@@ -7,8 +7,6 @@ namespace Ivy.NativeJsonDiff.Tests;
 public class JsonPayloadGeneratorTests
 {
     [Theory]
-    [InlineData("Small")]
-    [InlineData("Medium")]
     [InlineData("Large")]
     [InlineData("DeepNested")]
     [InlineData("ArrayHeavy")]
@@ -83,13 +81,12 @@ public class JsonPayloadGeneratorTests
     [Fact]
     public void AllCategories_ContainsExpectedEntries()
     {
-        Assert.Contains("Small", JsonPayloadGenerator.AllCategories);
         Assert.Contains("ApiResponse", JsonPayloadGenerator.AllCategories);
         Assert.Contains("ConfigFile", JsonPayloadGenerator.AllCategories);
         Assert.Contains("LargeStateTree", JsonPayloadGenerator.AllCategories);
         Assert.Contains("VeryLargeStateTree", JsonPayloadGenerator.AllCategories);
         Assert.Contains("WidgetTree", JsonPayloadGenerator.AllCategories);
-        Assert.Equal(10, JsonPayloadGenerator.AllCategories.Length);
+        Assert.Equal(8, JsonPayloadGenerator.AllCategories.Length);
     }
 
     [Fact]

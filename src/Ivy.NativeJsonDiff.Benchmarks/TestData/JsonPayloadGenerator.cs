@@ -6,12 +6,10 @@ namespace Ivy.NativeJsonDiff.Benchmarks.TestData;
 public static class JsonPayloadGenerator
 {
     public static readonly string[] AllCategories =
-        ["Small", "Medium", "Large", "DeepNested", "ArrayHeavy", "ApiResponse", "ConfigFile", "LargeStateTree", "VeryLargeStateTree", "WidgetTree"];
+        ["Large", "DeepNested", "ArrayHeavy", "ApiResponse", "ConfigFile", "LargeStateTree", "VeryLargeStateTree", "WidgetTree"];
 
     public static (byte[] Old, byte[] New) Generate(string category) => category switch
     {
-        "Small" => GenerateSmall(),
-        "Medium" => GenerateMedium(),
         "Large" => GenerateLarge(),
         "DeepNested" => GenerateDeepNested(),
         "ArrayHeavy" => GenerateArrayHeavy(),
@@ -22,32 +20,6 @@ public static class JsonPayloadGenerator
         "WidgetTree" => GenerateWidgetTree(),
         _ => throw new ArgumentException($"Unknown category: {category}")
     };
-
-    private static (byte[] Old, byte[] New) GenerateSmall()
-    {
-        var old = new Dictionary<string, object>();
-        var @new = new Dictionary<string, object>();
-        for (int i = 0; i < 10; i++)
-        {
-            old[$"field{i}"] = $"value{i}";
-            @new[$"field{i}"] = i == 5 ? "changed" : $"value{i}";
-        }
-
-        return (Serialize(old), Serialize(@new));
-    }
-
-    private static (byte[] Old, byte[] New) GenerateMedium()
-    {
-        var old = new Dictionary<string, object>();
-        var @new = new Dictionary<string, object>();
-        for (int i = 0; i < 100; i++)
-        {
-            old[$"field{i}"] = $"value{i}";
-            @new[$"field{i}"] = i % 10 == 0 ? "changed" : $"value{i}";
-        }
-
-        return (Serialize(old), Serialize(@new));
-    }
 
     private static (byte[] Old, byte[] New) GenerateLarge()
     {
