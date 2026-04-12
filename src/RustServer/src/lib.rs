@@ -205,9 +205,9 @@ mod tests {
         let mut out_len: i32 = 0;
         let result = unsafe {
             rustserver_diff_trees(
-                old.as_ptr() as *const u8,
+                old.as_ptr(),
                 old.len() as i32,
-                new.as_ptr() as *const u8,
+                new.as_ptr(),
                 new.len() as i32,
                 &mut out_len,
             )
@@ -360,9 +360,9 @@ mod tests {
         let mut out_len: i32 = 0;
         let result = unsafe {
             rustserver_apply_patch(
-                json.as_ptr() as *const u8,
+                json.as_ptr(),
                 json.len() as i32,
-                patch.as_ptr() as *const u8,
+                patch.as_ptr(),
                 patch.len() as i32,
                 &mut out_len,
             )
@@ -415,7 +415,7 @@ mod tests {
             rustserver_apply_patch(
                 std::ptr::null(),
                 5,
-                patch.as_ptr() as *const u8,
+                patch.as_ptr(),
                 patch.len() as i32,
                 &mut out_len,
             )
@@ -430,7 +430,7 @@ mod tests {
         let mut out_len: i32 = -1;
         let result = unsafe {
             rustserver_apply_patch(
-                json.as_ptr() as *const u8,
+                json.as_ptr(),
                 json.len() as i32,
                 std::ptr::null(),
                 5,

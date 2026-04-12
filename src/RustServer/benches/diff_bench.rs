@@ -4,7 +4,7 @@ use std::ffi::CStr;
 use std::os::raw::c_char;
 
 // Import the FFI functions from the library crate
-extern "C" {
+unsafe extern "C" {
     fn rustserver_diff_trees(
         old_json_ptr: *const u8,
         old_json_len: i32,
