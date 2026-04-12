@@ -6,15 +6,6 @@ using BenchmarkDotNet.Jobs;
 
 namespace Ivy.NativeJsonDiff.Benchmarks;
 
-public class BenchmarkConfig : ManualConfig
-{
-    public BenchmarkConfig()
-    {
-        AddExporter(MarkdownExporter.GitHub);
-        AddExporter(JsonExporter.Full);
-    }
-}
-
 public class CiBenchmarkConfig : ManualConfig
 {
     public CiBenchmarkConfig()
