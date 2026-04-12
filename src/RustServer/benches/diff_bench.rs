@@ -92,7 +92,7 @@ fn generate_very_large_state_tree() -> (String, String) {
             let salary = 75000 + ((d * 37 + e * 13) % 50000);
 
             let mut skills = Vec::new();
-            for s in 0..10 {
+            for s in 0..22 {
                 let skill_name = if should_mutate && s == 0 {
                     format!("updated_skill_{d}_{e}")
                 } else {
