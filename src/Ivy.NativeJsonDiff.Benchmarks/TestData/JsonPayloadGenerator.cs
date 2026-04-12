@@ -515,13 +515,13 @@ public static class JsonPayloadGenerator
     private static (byte[] Old, byte[] New) GenerateVeryLargeStateTree()
     {
         // Target: ~2MB per document with deeply hierarchical structure
-        // 50 departments x 20 employees x nested profile (address, 10 skills, metadata)
+        // 50 departments x 20 employees x nested profile (address, 22 skills, metadata)
         var rng = new Random(42);
 
         static Dictionary<string, object> BuildEmployee(int deptId, int empId, Random rng, bool mutate)
         {
             var skills = new List<object>();
-            for (int s = 0; s < 10; s++)
+            for (int s = 0; s < 22; s++)
             {
                 skills.Add(new Dictionary<string, object>
                 {

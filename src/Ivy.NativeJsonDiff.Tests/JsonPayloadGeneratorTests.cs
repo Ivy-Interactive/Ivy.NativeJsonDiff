@@ -63,9 +63,9 @@ public class JsonPayloadGeneratorTests
     public void Generate_VeryLargeStateTree_HasExpectedSize()
     {
         var (oldBytes, newBytes) = JsonPayloadGenerator.Generate("VeryLargeStateTree");
-        // ~1MB expected
-        Assert.InRange(oldBytes.Length, 500_000, 5_000_000);
-        Assert.InRange(newBytes.Length, 500_000, 5_000_000);
+        // ~2MB expected
+        Assert.InRange(oldBytes.Length, 1_500_000, 3_000_000);
+        Assert.InRange(newBytes.Length, 1_500_000, 3_000_000);
     }
 
     [Fact]
