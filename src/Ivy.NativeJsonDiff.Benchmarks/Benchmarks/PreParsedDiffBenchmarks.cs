@@ -7,12 +7,14 @@ using Json.Patch;
 using JsonDiffPatchDotNet;
 using Newtonsoft.Json.Linq;
 using System.Text.Json.JsonDiffPatch;
+using Ivy.NativeJsonDiff.Benchmarks;
 
 namespace Ivy.NativeJsonDiff.Benchmarks.Benchmarks;
 
 [MemoryDiagnoser]
 [CategoriesColumn]
-[Config(typeof(BenchmarkConfig))]
+[MarkdownExporterAttribute.GitHub]
+[Config(typeof(CiBenchmarkConfig))]
 public class PreParsedDiffBenchmarks
 {
     [Params("Small", "Medium", "Large", "DeepNested", "ArrayHeavy", "ApiResponse", "ConfigFile", "LargeStateTree", "VeryLargeStateTree", "WidgetTree")]
