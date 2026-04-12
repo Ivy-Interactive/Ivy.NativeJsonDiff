@@ -5,6 +5,7 @@ using Ivy.NativeJsonDiff.Benchmarks.TestData;
 using JsonDiffPatchDotNet;
 using Newtonsoft.Json.Linq;
 using System.Text.Json.JsonDiffPatch;
+using Json.Patch;
 
 namespace Ivy.NativeJsonDiff.Benchmarks.Benchmarks;
 
@@ -25,6 +26,9 @@ public class JsonApplyBenchmarks
 
     private JsonNode _oldNodeForStj = null!;
     private JsonNode _stjPatch = null!;
+
+    private JsonNode _oldNodeForPatchNet = null!;
+    private JsonPatch _patchNetPatch = null!;
 
     [GlobalSetup]
     public void Setup()
@@ -52,9 +56,15 @@ public class JsonApplyBenchmarks
         var newNode = JsonNode.Parse(newJson)!;
         _stjPatch = _oldNodeForStj.Diff(newNode) ?? JsonNode.Parse("{}")!;
 
+        // Pre-compute JsonPatch.Net RFC 6902 patch
+        var patchNetOld = JsonNode.Parse(oldJson)!;
+        var patchNetNew = JsonNode.Parse(newJson)!;
+        _patchNetPatch = patchNetOld.CreatePatch(patchNetNew)!;
+
         // Re-parse for clean state
         _oldJToken = JToken.Parse(oldJson);
         _oldNodeForStj = JsonNode.Parse(oldJson)!;
+        _oldNodeForPatchNet = JsonNode.Parse(oldJson)!;
     }
 
     [BenchmarkCategory("Apply"), Benchmark(Baseline = true)]
@@ -74,5 +84,12 @@ public class JsonApplyBenchmarks
     public JsonNode? SystemTextJsonDiffPatch()
     {
         return _oldNodeForStj.PatchNew(_stjPatch);
+    }
+
+    [BenchmarkCategory("Apply"), Benchmark]
+    public PatchResult? JsonPatchNet()
+    {
+        var target = _oldNodeForPatchNet.DeepClone();
+        return _patchNetPatch.Apply(target);
     }
 }
