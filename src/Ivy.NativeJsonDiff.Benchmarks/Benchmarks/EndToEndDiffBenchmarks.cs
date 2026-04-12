@@ -15,7 +15,7 @@ namespace Ivy.NativeJsonDiff.Benchmarks.Benchmarks;
 [MarkdownExporterAttribute.GitHub]
 public class EndToEndDiffBenchmarks
 {
-    [Params("Small", "Medium", "Large", "DeepNested", "ArrayHeavy", "ApiResponse", "ConfigFile", "LargeStateTree")]
+    [Params("Small", "Medium", "Large", "DeepNested", "ArrayHeavy", "ApiResponse", "ConfigFile", "LargeStateTree", "VeryLargeStateTree")]
     public string Category { get; set; } = null!;
 
     private byte[] _oldBytes = null!;

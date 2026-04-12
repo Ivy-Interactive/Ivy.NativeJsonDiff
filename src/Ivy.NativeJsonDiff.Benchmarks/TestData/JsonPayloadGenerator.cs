@@ -6,7 +6,7 @@ namespace Ivy.NativeJsonDiff.Benchmarks.TestData;
 public static class JsonPayloadGenerator
 {
     public static readonly string[] AllCategories =
-        ["Small", "Medium", "Large", "DeepNested", "ArrayHeavy", "ApiResponse", "ConfigFile", "LargeStateTree"];
+        ["Small", "Medium", "Large", "DeepNested", "ArrayHeavy", "ApiResponse", "ConfigFile", "LargeStateTree", "VeryLargeStateTree"];
 
     public static (byte[] Old, byte[] New) Generate(string category) => category switch
     {
@@ -18,6 +18,7 @@ public static class JsonPayloadGenerator
         "ApiResponse" => GenerateApiResponse(),
         "ConfigFile" => GenerateConfigFile(),
         "LargeStateTree" => GenerateLargeStateTree(),
+        "VeryLargeStateTree" => GenerateVeryLargeStateTree(),
         _ => throw new ArgumentException($"Unknown category: {category}")
     };
 
@@ -505,6 +506,129 @@ public static class JsonPayloadGenerator
             {
                 ["token"] = "xyz789",
                 ["expiresAt"] = "2026-06-30T23:59:59Z"
+            }
+        };
+
+        return (Serialize(oldState), Serialize(newState));
+    }
+
+    private static (byte[] Old, byte[] New) GenerateVeryLargeStateTree()
+    {
+        // Target: ~2MB per document with deeply hierarchical structure
+        // 50 departments x 20 employees x nested profile (address, 10 skills, metadata)
+        var rng = new Random(42);
+
+        static Dictionary<string, object> BuildEmployee(int deptId, int empId, Random rng, bool mutate)
+        {
+            var skills = new List<object>();
+            for (int s = 0; s < 10; s++)
+            {
+                skills.Add(new Dictionary<string, object>
+                {
+                    ["name"] = mutate && s == 0 ? $"updated_skill_{deptId}_{empId}" : $"skill_{s}",
+                    ["level"] = rng.Next(1, 10),
+                    ["yearsExperience"] = rng.Next(1, 20)
+                });
+            }
+
+            return new Dictionary<string, object>
+            {
+                ["id"] = deptId * 1000 + empId,
+                ["name"] = mutate ? $"Employee {empId} (Promoted)" : $"Employee {empId}",
+                ["email"] = mutate ? $"emp{empId}.new@dept{deptId}.example.com" : $"emp{empId}@dept{deptId}.example.com",
+                ["active"] = true,
+                ["salary"] = mutate ? 75000 + rng.Next(0, 50000) + 5000 : 75000 + rng.Next(0, 50000),
+                ["profile"] = new Dictionary<string, object>
+                {
+                    ["address"] = new Dictionary<string, object>
+                    {
+                        ["street"] = $"{100 + empId} Main St",
+                        ["city"] = $"City_{deptId}",
+                        ["state"] = $"ST",
+                        ["zip"] = $"{10000 + deptId * 100 + empId}",
+                        ["country"] = "US"
+                    },
+                    ["skills"] = skills,
+                    ["metadata"] = new Dictionary<string, object>
+                    {
+                        ["hireDate"] = $"20{15 + (empId % 10):D2}-{(empId % 12) + 1:D2}-{(empId % 28) + 1:D2}",
+                        ["lastReview"] = mutate ? "2026-03-15" : "2025-12-01",
+                        ["performanceScore"] = mutate ? rng.NextDouble() * 2 + 3 : rng.NextDouble() * 5,
+                        ["notes"] = $"Employee notes for emp {empId} in department {deptId}. This contains detailed performance information and career progression data."
+                    }
+                }
+            };
+        }
+
+        var oldDepartments = new List<object>();
+        var newDepartments = new List<object>();
+
+        for (int d = 0; d < 50; d++)
+        {
+            var oldRng = new Random(42 + d);
+            var newRng = new Random(42 + d);
+
+            var oldEmployees = new List<object>();
+            var newEmployees = new List<object>();
+
+            for (int e = 0; e < 20; e++)
+            {
+                // Mutate ~5% of employees: 1 per department (every 20th in each dept)
+                bool shouldMutate = e == d % 20;
+                oldEmployees.Add(BuildEmployee(d, e, oldRng, false));
+                newEmployees.Add(BuildEmployee(d, e, newRng, shouldMutate));
+            }
+
+            oldDepartments.Add(new Dictionary<string, object>
+            {
+                ["id"] = d,
+                ["name"] = $"Department {d}",
+                ["budget"] = 1000000 + d * 50000,
+                ["location"] = $"Building {d / 10 + 1}, Floor {d % 10 + 1}",
+                ["employees"] = oldEmployees
+            });
+
+            newDepartments.Add(new Dictionary<string, object>
+            {
+                ["id"] = d,
+                ["name"] = d % 25 == 0 ? $"Department {d} (Restructured)" : $"Department {d}",
+                ["budget"] = d % 25 == 0 ? 1500000 + d * 50000 : 1000000 + d * 50000,
+                ["location"] = $"Building {d / 10 + 1}, Floor {d % 10 + 1}",
+                ["employees"] = newEmployees
+            });
+        }
+
+        var oldState = new Dictionary<string, object>
+        {
+            ["organization"] = new Dictionary<string, object>
+            {
+                ["name"] = "Acme Corp",
+                ["departments"] = oldDepartments,
+                ["totalEmployees"] = 1000,
+                ["fiscalYear"] = 2025
+            },
+            ["metadata"] = new Dictionary<string, object>
+            {
+                ["version"] = 1,
+                ["generatedAt"] = "2025-06-01T00:00:00Z",
+                ["schema"] = "v2.1"
+            }
+        };
+
+        var newState = new Dictionary<string, object>
+        {
+            ["organization"] = new Dictionary<string, object>
+            {
+                ["name"] = "Acme Corp",
+                ["departments"] = newDepartments,
+                ["totalEmployees"] = 1000,
+                ["fiscalYear"] = 2026
+            },
+            ["metadata"] = new Dictionary<string, object>
+            {
+                ["version"] = 2,
+                ["generatedAt"] = "2026-01-15T00:00:00Z",
+                ["schema"] = "v2.1"
             }
         };
 
