@@ -40,7 +40,7 @@ public class JsonApplyBenchmarks
         var newJson = Encoding.UTF8.GetString(newBytes);
 
         // Pre-compute native RFC 6902 patch
-        var nativePatch = Ivy.NativeJsonDiff.NativeJsonDiff.ComputePatch(oldBytes, newBytes);
+        var nativePatch = Ivy.NativeJsonDiff.JsonDiffer.ComputePatch(oldBytes, newBytes);
         _nativePatchBytes = nativePatch != null
             ? Encoding.UTF8.GetBytes(nativePatch.ToJsonString())
             : Encoding.UTF8.GetBytes("[]");
@@ -68,9 +68,9 @@ public class JsonApplyBenchmarks
     }
 
     [BenchmarkCategory("Apply"), Benchmark(Baseline = true)]
-    public JsonNode? NativeJsonDiff()
+    public JsonNode? JsonDiffer()
     {
-        return Ivy.NativeJsonDiff.NativeJsonDiff.ApplyPatch(_oldBytes, _nativePatchBytes);
+        return Ivy.NativeJsonDiff.JsonDiffer.ApplyPatch(_oldBytes, _nativePatchBytes);
     }
 
     [BenchmarkCategory("Apply"), Benchmark]

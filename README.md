@@ -77,7 +77,7 @@ var newJson = Encoding.UTF8.GetBytes("""
 }
 """);
 
-JsonNode? patch = NativeJsonDiff.ComputePatch(oldJson, newJson);
+JsonNode? patch = JsonDiffer.ComputePatch(oldJson, newJson);
 Console.WriteLine(patch);
 // [
 //   {"op":"replace","path":"/age","value":31},
@@ -91,7 +91,7 @@ Console.WriteLine(patch);
 var document = Encoding.UTF8.GetBytes("""{"name":"Alice","age":30}""");
 var patch = Encoding.UTF8.GetBytes("""[{"op":"replace","path":"/age","value":31}]""");
 
-JsonNode? result = NativeJsonDiff.ApplyPatch(document, patch);
+JsonNode? result = JsonDiffer.ApplyPatch(document, patch);
 Console.WriteLine(result);
 // {"name":"Alice","age":31}
 ```
@@ -99,7 +99,7 @@ Console.WriteLine(result);
 ## API Reference
 
 ```csharp
-public static class NativeJsonDiff
+public static class JsonDiffer
 {
     // Compute RFC 6902 JSON Patch diff between two JSON documents
     static JsonNode? ComputePatch(byte[] oldTreeBytes, byte[] newTreeBytes);
@@ -131,7 +131,7 @@ var jdp = new JsonDiffPatch();
 JToken diff = jdp.Diff(JToken.Parse(oldJson), JToken.Parse(newJson));
 
 // After (Ivy.NativeJsonDiff + System.Text.Json)
-JsonNode? patch = NativeJsonDiff.ComputePatch(
+JsonNode? patch = JsonDiffer.ComputePatch(
     Encoding.UTF8.GetBytes(oldJson),
     Encoding.UTF8.GetBytes(newJson));
 ```
@@ -143,7 +143,7 @@ JsonNode? patch = NativeJsonDiff.ComputePatch(
 JsonNode diff = JsonNode.Parse(oldJson).Diff(JsonNode.Parse(newJson));
 
 // After
-JsonNode? patch = NativeJsonDiff.ComputePatch(
+JsonNode? patch = JsonDiffer.ComputePatch(
     Encoding.UTF8.GetBytes(oldJson),
     Encoding.UTF8.GetBytes(newJson));
 ```
@@ -155,7 +155,7 @@ JsonNode? patch = NativeJsonDiff.ComputePatch(
 JsonPatch patch = JsonNode.Parse(oldJson).CreatePatch(JsonNode.Parse(newJson));
 
 // After (same RFC 6902 format, much faster)
-JsonNode? patch = NativeJsonDiff.ComputePatch(
+JsonNode? patch = JsonDiffer.ComputePatch(
     Encoding.UTF8.GetBytes(oldJson),
     Encoding.UTF8.GetBytes(newJson));
 ```

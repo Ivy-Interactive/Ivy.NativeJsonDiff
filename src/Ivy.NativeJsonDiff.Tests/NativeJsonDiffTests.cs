@@ -12,7 +12,7 @@ public class NativeJsonDiffTests
         var oldJson = Encoding.UTF8.GetBytes("""{"name":"Alice","age":30}""");
         var newJson = Encoding.UTF8.GetBytes("""{"name":"Alice","age":31}""");
 
-        var patch = NativeJsonDiff.ComputePatch(oldJson, newJson);
+        var patch = JsonDiffer.ComputePatch(oldJson, newJson);
 
         Assert.NotNull(patch);
         var patchArray = patch.AsArray();
@@ -29,7 +29,7 @@ public class NativeJsonDiffTests
     {
         var json = Encoding.UTF8.GetBytes("""{"name":"Alice","age":30}""");
 
-        var patch = NativeJsonDiff.ComputePatch(json, json);
+        var patch = JsonDiffer.ComputePatch(json, json);
 
         Assert.Null(patch);
     }
@@ -39,10 +39,10 @@ public class NativeJsonDiffTests
     {
         var json = Encoding.UTF8.GetBytes("""{"name":"Alice"}""");
 
-        Assert.Null(NativeJsonDiff.ComputePatch(null!, json));
-        Assert.Null(NativeJsonDiff.ComputePatch(json, null!));
-        Assert.Null(NativeJsonDiff.ComputePatch(Array.Empty<byte>(), json));
-        Assert.Null(NativeJsonDiff.ComputePatch(json, Array.Empty<byte>()));
+        Assert.Null(JsonDiffer.ComputePatch(null!, json));
+        Assert.Null(JsonDiffer.ComputePatch(json, null!));
+        Assert.Null(JsonDiffer.ComputePatch(Array.Empty<byte>(), json));
+        Assert.Null(JsonDiffer.ComputePatch(json, Array.Empty<byte>()));
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class NativeJsonDiffTests
         var oldJson = Encoding.UTF8.GetBytes("""{"name":"Alice"}""");
         var newJson = Encoding.UTF8.GetBytes("""{"name":"Alice","age":30}""");
 
-        var patch = NativeJsonDiff.ComputePatch(oldJson, newJson);
+        var patch = JsonDiffer.ComputePatch(oldJson, newJson);
 
         Assert.NotNull(patch);
         var patchArray = patch.AsArray();
@@ -66,7 +66,7 @@ public class NativeJsonDiffTests
         var oldJson = Encoding.UTF8.GetBytes("""{"name":"Alice","age":30}""");
         var newJson = Encoding.UTF8.GetBytes("""{"name":"Alice"}""");
 
-        var patch = NativeJsonDiff.ComputePatch(oldJson, newJson);
+        var patch = JsonDiffer.ComputePatch(oldJson, newJson);
 
         Assert.NotNull(patch);
         var patchArray = patch.AsArray();
@@ -81,7 +81,7 @@ public class NativeJsonDiffTests
         var oldJson = Encoding.UTF8.GetBytes("""{"user":{"name":"Alice","address":{"city":"NYC"}}}""");
         var newJson = Encoding.UTF8.GetBytes("""{"user":{"name":"Alice","address":{"city":"LA"}}}""");
 
-        var patch = NativeJsonDiff.ComputePatch(oldJson, newJson);
+        var patch = JsonDiffer.ComputePatch(oldJson, newJson);
 
         Assert.NotNull(patch);
         var patchArray = patch.AsArray();
@@ -97,7 +97,7 @@ public class NativeJsonDiffTests
         var oldJson = Encoding.UTF8.GetBytes("""{"a":1,"b":2,"c":3}""");
         var newJson = Encoding.UTF8.GetBytes("""{"a":10,"b":2,"d":4}""");
 
-        var patch = NativeJsonDiff.ComputePatch(oldJson, newJson);
+        var patch = JsonDiffer.ComputePatch(oldJson, newJson);
 
         Assert.NotNull(patch);
         var patchArray = patch.AsArray();
@@ -110,7 +110,7 @@ public class NativeJsonDiffTests
         var json = Encoding.UTF8.GetBytes("""{"name":"Alice","age":30}""");
         var patch = Encoding.UTF8.GetBytes("""[{"op":"replace","path":"/age","value":31}]""");
 
-        var result = NativeJsonDiff.ApplyPatch(json, patch);
+        var result = JsonDiffer.ApplyPatch(json, patch);
 
         Assert.NotNull(result);
         Assert.Equal("Alice", result["name"]!.GetValue<string>());
@@ -123,7 +123,7 @@ public class NativeJsonDiffTests
         var json = Encoding.UTF8.GetBytes("""{"name":"Alice"}""");
         var patch = Encoding.UTF8.GetBytes("""[{"op":"add","path":"/email","value":"a@b.com"}]""");
 
-        var result = NativeJsonDiff.ApplyPatch(json, patch);
+        var result = JsonDiffer.ApplyPatch(json, patch);
 
         Assert.NotNull(result);
         Assert.Equal("Alice", result["name"]!.GetValue<string>());
@@ -136,7 +136,7 @@ public class NativeJsonDiffTests
         var json = Encoding.UTF8.GetBytes("""{"name":"Alice","age":30}""");
         var patch = Encoding.UTF8.GetBytes("""[{"op":"remove","path":"/age"}]""");
 
-        var result = NativeJsonDiff.ApplyPatch(json, patch);
+        var result = JsonDiffer.ApplyPatch(json, patch);
 
         Assert.NotNull(result);
         Assert.Equal("Alice", result["name"]!.GetValue<string>());
@@ -149,7 +149,7 @@ public class NativeJsonDiffTests
         var json = Encoding.UTF8.GetBytes("""{"name":"Alice","age":30}""");
         var patch = Encoding.UTF8.GetBytes("""[]""");
 
-        var result = NativeJsonDiff.ApplyPatch(json, patch);
+        var result = JsonDiffer.ApplyPatch(json, patch);
 
         Assert.NotNull(result);
         Assert.Equal("Alice", result["name"]!.GetValue<string>());
@@ -162,10 +162,10 @@ public class NativeJsonDiffTests
         var json = Encoding.UTF8.GetBytes("""{"name":"Alice"}""");
         var patch = Encoding.UTF8.GetBytes("""[{"op":"add","path":"/x","value":1}]""");
 
-        Assert.Null(NativeJsonDiff.ApplyPatch(null!, patch));
-        Assert.Null(NativeJsonDiff.ApplyPatch(json, null!));
-        Assert.Null(NativeJsonDiff.ApplyPatch(Array.Empty<byte>(), patch));
-        Assert.Null(NativeJsonDiff.ApplyPatch(json, Array.Empty<byte>()));
+        Assert.Null(JsonDiffer.ApplyPatch(null!, patch));
+        Assert.Null(JsonDiffer.ApplyPatch(json, null!));
+        Assert.Null(JsonDiffer.ApplyPatch(Array.Empty<byte>(), patch));
+        Assert.Null(JsonDiffer.ApplyPatch(json, Array.Empty<byte>()));
     }
 
     [Fact]
@@ -174,11 +174,11 @@ public class NativeJsonDiffTests
         var oldJson = Encoding.UTF8.GetBytes("""{"name":"Alice","age":30}""");
         var newJson = Encoding.UTF8.GetBytes("""{"name":"Alice","age":31}""");
 
-        var patch = NativeJsonDiff.ComputePatch(oldJson, newJson);
+        var patch = JsonDiffer.ComputePatch(oldJson, newJson);
         Assert.NotNull(patch);
 
         var patchBytes = Encoding.UTF8.GetBytes(patch.ToJsonString());
-        var result = NativeJsonDiff.ApplyPatch(oldJson, patchBytes);
+        var result = JsonDiffer.ApplyPatch(oldJson, patchBytes);
 
         Assert.NotNull(result);
         Assert.Equal("Alice", result["name"]!.GetValue<string>());
