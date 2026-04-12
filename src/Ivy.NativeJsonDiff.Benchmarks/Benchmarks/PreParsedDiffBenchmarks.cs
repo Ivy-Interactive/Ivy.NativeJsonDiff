@@ -10,7 +10,6 @@ using System.Text.Json.JsonDiffPatch;
 namespace Ivy.NativeJsonDiff.Benchmarks.Benchmarks;
 
 [MemoryDiagnoser]
-[ThreadingDiagnoser]
 [CategoriesColumn]
 [MarkdownExporterAttribute.GitHub]
 public class PreParsedDiffBenchmarks
