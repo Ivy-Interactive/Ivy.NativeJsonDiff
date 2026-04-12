@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using BenchmarkDotNet.Attributes;
 using Ivy.NativeJsonDiff.Benchmarks.TestData;
+using Json.Patch;
 using JsonDiffPatchDotNet;
 using Newtonsoft.Json.Linq;
 using System.Text.Json.JsonDiffPatch;
@@ -9,10 +10,12 @@ using System.Text.Json.JsonDiffPatch;
 namespace Ivy.NativeJsonDiff.Benchmarks.Benchmarks;
 
 [MemoryDiagnoser]
+[ThreadingDiagnoser]
+[CategoriesColumn]
 [MarkdownExporterAttribute.GitHub]
-public class JsonDiffBenchmarks
+public class PreParsedDiffBenchmarks
 {
-    [Params("Small", "Medium", "Large", "DeepNested", "ArrayHeavy")]
+    [Params("Small", "Medium", "Large", "DeepNested", "ArrayHeavy", "ApiResponse", "ConfigFile", "LargeStateTree")]
     public string Category { get; set; } = null!;
 
     private byte[] _oldBytes = null!;
@@ -21,6 +24,8 @@ public class JsonDiffBenchmarks
     private JToken _newJToken = null!;
     private JsonNode _oldNode = null!;
     private JsonNode _newNode = null!;
+    private JsonNode _oldNodeForPatchNet = null!;
+    private JsonNode _newNodeForPatchNet = null!;
 
     [GlobalSetup]
     public void Setup()
@@ -35,24 +40,33 @@ public class JsonDiffBenchmarks
 
         _oldNode = JsonNode.Parse(oldJson)!;
         _newNode = JsonNode.Parse(newJson)!;
+
+        _oldNodeForPatchNet = JsonNode.Parse(oldJson)!;
+        _newNodeForPatchNet = JsonNode.Parse(newJson)!;
     }
 
-    [Benchmark(Baseline = true)]
+    [BenchmarkCategory("PreParsed"), Benchmark(Baseline = true)]
     public JsonNode? NativeJsonDiff()
     {
         return Ivy.NativeJsonDiff.NativeJsonDiff.ComputePatch(_oldBytes, _newBytes);
     }
 
-    [Benchmark]
+    [BenchmarkCategory("PreParsed"), Benchmark]
     public JToken? JsonDiffPatchNet()
     {
         var jdp = new JsonDiffPatch();
         return jdp.Diff(_oldJToken, _newJToken);
     }
 
-    [Benchmark]
+    [BenchmarkCategory("PreParsed"), Benchmark]
     public JsonNode? SystemTextJsonDiffPatch()
     {
         return _oldNode.Diff(_newNode);
+    }
+
+    [BenchmarkCategory("PreParsed"), Benchmark]
+    public JsonPatch? JsonPatchNet()
+    {
+        return _oldNodeForPatchNet.CreatePatch(_newNodeForPatchNet);
     }
 }

@@ -5,6 +5,9 @@ namespace Ivy.NativeJsonDiff.Benchmarks.TestData;
 
 public static class JsonPayloadGenerator
 {
+    public static readonly string[] AllCategories =
+        ["Small", "Medium", "Large", "DeepNested", "ArrayHeavy", "ApiResponse", "ConfigFile", "LargeStateTree"];
+
     public static (byte[] Old, byte[] New) Generate(string category) => category switch
     {
         "Small" => GenerateSmall(),
@@ -12,6 +15,9 @@ public static class JsonPayloadGenerator
         "Large" => GenerateLarge(),
         "DeepNested" => GenerateDeepNested(),
         "ArrayHeavy" => GenerateArrayHeavy(),
+        "ApiResponse" => GenerateApiResponse(),
+        "ConfigFile" => GenerateConfigFile(),
+        "LargeStateTree" => GenerateLargeStateTree(),
         _ => throw new ArgumentException($"Unknown category: {category}")
     };
 
@@ -117,6 +123,392 @@ public static class JsonPayloadGenerator
         var @new = new Dictionary<string, object> { ["items"] = newItems };
 
         return (Serialize(old), Serialize(@new));
+    }
+
+    private static (byte[] Old, byte[] New) GenerateApiResponse()
+    {
+        var oldObj = new Dictionary<string, object>
+        {
+            ["id"] = 42,
+            ["username"] = "alice",
+            ["email"] = "alice@example.com",
+            ["profile"] = new Dictionary<string, object>
+            {
+                ["firstName"] = "Alice",
+                ["lastName"] = "Smith",
+                ["bio"] = "Software engineer passionate about distributed systems.",
+                ["avatarUrl"] = "https://example.com/avatars/alice.png",
+                ["address"] = new Dictionary<string, object>
+                {
+                    ["street"] = "123 Main St",
+                    ["city"] = "San Francisco",
+                    ["state"] = "CA",
+                    ["zip"] = "94102",
+                    ["country"] = "US"
+                }
+            },
+            ["orders"] = Enumerable.Range(1, 20).Select(i => new Dictionary<string, object>
+            {
+                ["orderId"] = $"ORD-{i:D4}",
+                ["date"] = $"2025-{(i % 12) + 1:D2}-{(i % 28) + 1:D2}",
+                ["status"] = i % 4 == 0 ? "shipped" : i % 3 == 0 ? "processing" : "delivered",
+                ["total"] = 19.99 + i * 5.50,
+                ["items"] = Enumerable.Range(1, 3).Select(j => new Dictionary<string, object>
+                {
+                    ["sku"] = $"SKU-{i * 100 + j}",
+                    ["name"] = $"Product {j}",
+                    ["quantity"] = j,
+                    ["price"] = 9.99 + j * 2.50
+                }).ToList<object>()
+            }).ToList<object>(),
+            ["metadata"] = new Dictionary<string, object>
+            {
+                ["createdAt"] = "2024-01-15T08:30:00Z",
+                ["updatedAt"] = "2025-06-20T14:22:00Z",
+                ["lastLogin"] = "2025-06-20T14:22:00Z",
+                ["preferences"] = new Dictionary<string, object>
+                {
+                    ["theme"] = "dark",
+                    ["language"] = "en",
+                    ["notifications"] = true
+                }
+            }
+        };
+
+        var newObj = new Dictionary<string, object>
+        {
+            ["id"] = 42,
+            ["username"] = "alice",
+            ["email"] = "alice_smith@example.com",
+            ["profile"] = new Dictionary<string, object>
+            {
+                ["firstName"] = "Alice",
+                ["lastName"] = "Smith",
+                ["bio"] = "Staff engineer focused on high-performance systems and Rust.",
+                ["avatarUrl"] = "https://example.com/avatars/alice_v2.png",
+                ["address"] = new Dictionary<string, object>
+                {
+                    ["street"] = "456 Oak Ave",
+                    ["city"] = "Portland",
+                    ["state"] = "OR",
+                    ["zip"] = "97201",
+                    ["country"] = "US"
+                }
+            },
+            ["orders"] = Enumerable.Range(1, 22).Select(i => new Dictionary<string, object>
+            {
+                ["orderId"] = $"ORD-{i:D4}",
+                ["date"] = $"2025-{(i % 12) + 1:D2}-{(i % 28) + 1:D2}",
+                ["status"] = i > 20 ? "pending" : i % 4 == 0 ? "shipped" : i % 3 == 0 ? "processing" : "delivered",
+                ["total"] = 19.99 + i * 5.50,
+                ["items"] = Enumerable.Range(1, 3).Select(j => new Dictionary<string, object>
+                {
+                    ["sku"] = $"SKU-{i * 100 + j}",
+                    ["name"] = $"Product {j}",
+                    ["quantity"] = j,
+                    ["price"] = 9.99 + j * 2.50
+                }).ToList<object>()
+            }).ToList<object>(),
+            ["metadata"] = new Dictionary<string, object>
+            {
+                ["createdAt"] = "2024-01-15T08:30:00Z",
+                ["updatedAt"] = "2025-07-01T09:15:00Z",
+                ["lastLogin"] = "2025-07-01T09:15:00Z",
+                ["preferences"] = new Dictionary<string, object>
+                {
+                    ["theme"] = "light",
+                    ["language"] = "en",
+                    ["notifications"] = false
+                }
+            }
+        };
+
+        return (Serialize(oldObj), Serialize(newObj));
+    }
+
+    private static (byte[] Old, byte[] New) GenerateConfigFile()
+    {
+        var oldConfig = new Dictionary<string, object>
+        {
+            ["connectionStrings"] = new Dictionary<string, object>
+            {
+                ["defaultConnection"] = "Server=localhost;Database=myapp;User Id=sa;Password=secret;",
+                ["readReplica"] = "Server=replica.internal;Database=myapp;User Id=reader;Password=readonly;",
+                ["cache"] = "redis://localhost:6379/0"
+            },
+            ["logging"] = new Dictionary<string, object>
+            {
+                ["logLevel"] = new Dictionary<string, object>
+                {
+                    ["default"] = "Information",
+                    ["Microsoft"] = "Warning",
+                    ["Microsoft.Hosting.Lifetime"] = "Information",
+                    ["System.Net.Http"] = "Warning"
+                },
+                ["console"] = new Dictionary<string, object>
+                {
+                    ["includeScopes"] = true,
+                    ["timestampFormat"] = "yyyy-MM-dd HH:mm:ss"
+                }
+            },
+            ["featureFlags"] = new Dictionary<string, object>
+            {
+                ["enableNewDashboard"] = false,
+                ["enableBetaApi"] = true,
+                ["maxUploadSizeMb"] = 50,
+                ["maintenanceMode"] = false,
+                ["rateLimiting"] = new Dictionary<string, object>
+                {
+                    ["enabled"] = true,
+                    ["requestsPerMinute"] = 100,
+                    ["burstSize"] = 20
+                }
+            },
+            ["authentication"] = new Dictionary<string, object>
+            {
+                ["jwt"] = new Dictionary<string, object>
+                {
+                    ["issuer"] = "https://auth.example.com",
+                    ["audience"] = "myapp-api",
+                    ["expirationMinutes"] = 60,
+                    ["refreshExpirationDays"] = 30
+                },
+                ["oauth"] = new Dictionary<string, object>
+                {
+                    ["google"] = new Dictionary<string, object>
+                    {
+                        ["clientId"] = "google-client-id",
+                        ["enabled"] = true
+                    },
+                    ["github"] = new Dictionary<string, object>
+                    {
+                        ["clientId"] = "github-client-id",
+                        ["enabled"] = false
+                    }
+                }
+            }
+        };
+
+        var newConfig = new Dictionary<string, object>
+        {
+            ["connectionStrings"] = new Dictionary<string, object>
+            {
+                ["defaultConnection"] = "Server=db.prod.internal;Database=myapp;User Id=sa;Password=new_secret;Encrypt=true;",
+                ["readReplica"] = "Server=replica.internal;Database=myapp;User Id=reader;Password=readonly;",
+                ["cache"] = "redis://cache.prod.internal:6379/0",
+                ["analytics"] = "Server=analytics.internal;Database=events;User Id=writer;Password=analytics_pw;"
+            },
+            ["logging"] = new Dictionary<string, object>
+            {
+                ["logLevel"] = new Dictionary<string, object>
+                {
+                    ["default"] = "Warning",
+                    ["Microsoft"] = "Error",
+                    ["Microsoft.Hosting.Lifetime"] = "Information",
+                    ["System.Net.Http"] = "Error"
+                },
+                ["console"] = new Dictionary<string, object>
+                {
+                    ["includeScopes"] = false,
+                    ["timestampFormat"] = "yyyy-MM-dd HH:mm:ss"
+                }
+            },
+            ["featureFlags"] = new Dictionary<string, object>
+            {
+                ["enableNewDashboard"] = true,
+                ["enableBetaApi"] = true,
+                ["maxUploadSizeMb"] = 100,
+                ["maintenanceMode"] = false,
+                ["rateLimiting"] = new Dictionary<string, object>
+                {
+                    ["enabled"] = true,
+                    ["requestsPerMinute"] = 200,
+                    ["burstSize"] = 50
+                }
+            },
+            ["authentication"] = new Dictionary<string, object>
+            {
+                ["jwt"] = new Dictionary<string, object>
+                {
+                    ["issuer"] = "https://auth.example.com",
+                    ["audience"] = "myapp-api",
+                    ["expirationMinutes"] = 30,
+                    ["refreshExpirationDays"] = 14
+                },
+                ["oauth"] = new Dictionary<string, object>
+                {
+                    ["google"] = new Dictionary<string, object>
+                    {
+                        ["clientId"] = "google-client-id",
+                        ["enabled"] = true
+                    },
+                    ["github"] = new Dictionary<string, object>
+                    {
+                        ["clientId"] = "github-client-id-v2",
+                        ["enabled"] = true
+                    }
+                }
+            }
+        };
+
+        return (Serialize(oldConfig), Serialize(newConfig));
+    }
+
+    private static (byte[] Old, byte[] New) GenerateLargeStateTree()
+    {
+        var rng = new Random(42);
+
+        static Dictionary<string, object> BuildUser(int id, string name, string email)
+        {
+            return new Dictionary<string, object>
+            {
+                ["id"] = id,
+                ["name"] = name,
+                ["email"] = email,
+                ["active"] = id % 5 != 0
+            };
+        }
+
+        static Dictionary<string, object> BuildProduct(int id, double price, int stock)
+        {
+            string cat = (id % 5) switch { 0 => "electronics", 1 => "books", 2 => "clothing", 3 => "food", _ => "other" };
+            return new Dictionary<string, object>
+            {
+                ["id"] = id,
+                ["name"] = $"Product {id}",
+                ["description"] = $"Description for product {id} with details about features and usage.",
+                ["price"] = price,
+                ["stock"] = stock,
+                ["category"] = cat,
+                ["tags"] = new List<object> { $"tag{id % 10}", $"tag{id % 7}", $"tag{id % 3}" }
+            };
+        }
+
+        var oldUsers = new Dictionary<string, object>();
+        var newUsers = new Dictionary<string, object>();
+        for (int i = 1; i <= 100; i++)
+        {
+            oldUsers[$"{i}"] = BuildUser(i, $"User {i}", $"user{i}@example.com");
+            if (i % 10 == 0)
+                newUsers[$"{i}"] = BuildUser(i, $"User {i} (Updated)", $"user{i}_new@example.com");
+            else
+                newUsers[$"{i}"] = BuildUser(i, $"User {i}", $"user{i}@example.com");
+        }
+        // Add new users
+        for (int i = 101; i <= 105; i++)
+            newUsers[$"{i}"] = BuildUser(i, $"User {i}", $"user{i}@example.com");
+
+        var oldProducts = new Dictionary<string, object>();
+        var newProducts = new Dictionary<string, object>();
+        for (int i = 1; i <= 200; i++)
+        {
+            var price = 9.99 + rng.NextDouble() * 90;
+            var stock = rng.Next(0, 500);
+            oldProducts[$"{i}"] = BuildProduct(i, price, stock);
+            if (i % 20 == 0)
+                newProducts[$"{i}"] = BuildProduct(i, price * 1.1, stock - 10);
+            else
+                newProducts[$"{i}"] = BuildProduct(i, price, stock);
+        }
+
+        var oldCarts = new Dictionary<string, object>();
+        var newCarts = new Dictionary<string, object>();
+        for (int i = 1; i <= 50; i++)
+        {
+            var items = Enumerable.Range(1, 5).Select(j => new Dictionary<string, object>
+            {
+                ["productId"] = (i * 5 + j) % 200 + 1,
+                ["quantity"] = j
+            }).ToList<object>();
+
+            oldCarts[$"{i}"] = new Dictionary<string, object>
+            {
+                ["userId"] = i,
+                ["items"] = items,
+                ["total"] = 49.99 + i * 3.50
+            };
+
+            if (i % 5 == 0)
+            {
+                var newItems = Enumerable.Range(1, 6).Select(j => new Dictionary<string, object>
+                {
+                    ["productId"] = (i * 5 + j) % 200 + 1,
+                    ["quantity"] = j + 1
+                }).ToList<object>();
+
+                newCarts[$"{i}"] = new Dictionary<string, object>
+                {
+                    ["userId"] = i,
+                    ["items"] = newItems,
+                    ["total"] = 79.99 + i * 3.50
+                };
+            }
+            else
+            {
+                newCarts[$"{i}"] = new Dictionary<string, object>
+                {
+                    ["userId"] = i,
+                    ["items"] = items,
+                    ["total"] = 49.99 + i * 3.50
+                };
+            }
+        }
+
+        var oldState = new Dictionary<string, object>
+        {
+            ["entities"] = new Dictionary<string, object>
+            {
+                ["users"] = oldUsers,
+                ["products"] = oldProducts,
+                ["carts"] = oldCarts
+            },
+            ["ui"] = new Dictionary<string, object>
+            {
+                ["selectedUserId"] = 1,
+                ["currentPage"] = "dashboard",
+                ["sidebarOpen"] = true,
+                ["filters"] = new Dictionary<string, object>
+                {
+                    ["category"] = "all",
+                    ["priceRange"] = new List<object> { 0, 100 },
+                    ["inStockOnly"] = false
+                }
+            },
+            ["session"] = new Dictionary<string, object>
+            {
+                ["token"] = "abc123",
+                ["expiresAt"] = "2025-12-31T23:59:59Z"
+            }
+        };
+
+        var newState = new Dictionary<string, object>
+        {
+            ["entities"] = new Dictionary<string, object>
+            {
+                ["users"] = newUsers,
+                ["products"] = newProducts,
+                ["carts"] = newCarts
+            },
+            ["ui"] = new Dictionary<string, object>
+            {
+                ["selectedUserId"] = 42,
+                ["currentPage"] = "products",
+                ["sidebarOpen"] = false,
+                ["filters"] = new Dictionary<string, object>
+                {
+                    ["category"] = "electronics",
+                    ["priceRange"] = new List<object> { 10, 200 },
+                    ["inStockOnly"] = true
+                }
+            },
+            ["session"] = new Dictionary<string, object>
+            {
+                ["token"] = "xyz789",
+                ["expiresAt"] = "2026-06-30T23:59:59Z"
+            }
+        };
+
+        return (Serialize(oldState), Serialize(newState));
     }
 
     private static byte[] Serialize(object obj) =>

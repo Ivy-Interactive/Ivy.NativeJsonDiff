@@ -10,6 +10,7 @@
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.14.*" />
     <PackageReference Include="JsonDiffPatch.Net" Version="2.*" />
+    <PackageReference Include="JsonPatch.Net" Version="5.*" />
     <PackageReference Include="SystemTextJson.JsonDiffPatch" Version="2.*" />
   </ItemGroup>
 

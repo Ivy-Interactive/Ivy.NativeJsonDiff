@@ -22,6 +22,9 @@ jobs:
       - name: Run .NET benchmarks
         run: dotnet run -c Release --project src/Ivy.NativeJsonDiff.Benchmarks -- --artifacts ./BenchmarkDotNet.Artifacts
 
+      - name: Generate benchmark report
+        run: dotnet run -c Release --project src/Ivy.NativeJsonDiff.Benchmarks -- --report --artifacts ./BenchmarkDotNet.Artifacts
+
       - name: Run Rust benchmarks
         working-directory: src/RustServer
         run: cargo bench
@@ -43,7 +46,11 @@ jobs:
       - name: Benchmark summary
         if: always()
         run: |
-          echo "## Benchmark Results" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- .NET BenchmarkDotNet artifacts uploaded" >> $GITHUB_STEP_SUMMARY
-          echo "- Rust criterion HTML reports uploaded" >> $GITHUB_STEP_SUMMARY
+          if [ -f BENCHMARKS.md ]; then
+            cat BENCHMARKS.md >> $GITHUB_STEP_SUMMARY
+          else
+            echo "## Benchmark Results" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "- .NET BenchmarkDotNet artifacts uploaded" >> $GITHUB_STEP_SUMMARY
+            echo "- Rust criterion HTML reports uploaded" >> $GITHUB_STEP_SUMMARY
+          fi
