@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>Ivy.NativeJsonDiff</PackageId>
-    <Description>High-performance RFC 6902 JSON Patch diff powered by Rust</Description>
+    <Description>The fastest JSON diff and patch library for .NET. Computes RFC 6902 JSON Patch diffs at native speed via Rust FFI. High-performance alternative to JsonDiffPatch.Net, SystemTextJson.JsonDiffPatch, and JsonPatch.Net. Supports diff, patch, compare, and deep equality for System.Text.Json.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
