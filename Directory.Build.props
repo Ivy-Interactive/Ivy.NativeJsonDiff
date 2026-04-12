@@ -7,5 +7,6 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/Ivy-Interactive/Ivy.NativeJsonDiff</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <PackageTags>json;diff;patch;compare;json-patch;json-diff;rfc6902;system-text-json;jsondiffpatch;native;rust;ffi;high-performance;json-merge-patch;deep-compare;json-delta</PackageTags>
   </PropertyGroup>
 </Project>
