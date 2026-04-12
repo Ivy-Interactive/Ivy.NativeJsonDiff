@@ -24,6 +24,28 @@ Most .NET JSON diff libraries run entirely in managed code — parsing JSON tree
 
 NativeJsonDiff is benchmarked against every major .NET JSON diff library using [BenchmarkDotNet](https://benchmarkdotnet.org/) across 9 payload categories (Small, Medium, Large, DeepNested, ArrayHeavy, ApiResponse, ConfigFile, LargeStateTree, VeryLargeStateTree — up to 2MB JSON trees).
 
+### End-to-End Diff (raw JSON in, patch out)
+
+| Category | NativeJsonDiff | JsonDiffPatch.Net | SystemTextJson.JsonDiffPatch | JsonPatch.Net |
+|----------|---------------|-------------------|------------------------------|---------------|
+| Small | **2.90 us / 488 B** | 2.82 us / 15.2 KB | 2.68 us / 5.9 KB | 4.91 us / 6.7 KB |
+| Medium | **39.21 us / 2.7 KB** | 26.15 us / 100.6 KB | 26.44 us / 53.6 KB | 20.25 us / 62.7 KB |
+| Large | **487.54 us / 26.5 KB** | 501.18 us / 1.1 MB | 286.07 us / 678.4 KB | 218.51 us / 854.1 KB |
+| LargeStateTree | **717.72 us / 40.5 KB** | 1,766.34 us / 4.3 MB (2.5x) | 861.40 us / 1.7 MB (1.2x) | 852.54 us / 2.0 MB (1.2x) |
+| VeryLargeStateTree | **18.39 ms / 121.8 KB** | 136.29 ms / 83.9 MB (7.4x) | 44.98 ms / 31.8 MB (2.4x) | 53.44 ms / 61.9 MB (2.9x) |
+
+### Patch Apply
+
+| Category | NativeJsonDiff | JsonDiffPatch.Net | SystemTextJson.JsonDiffPatch | JsonPatch.Net |
+|----------|---------------|-------------------|------------------------------|---------------|
+| Small | **2.63 us / 1.0 KB** | 1.63 us / 7.8 KB | 341 ns / 1.9 KB | 382 ns / 2.2 KB |
+| Medium | **19.14 us / 8.4 KB** | 15.44 us / 70.7 KB | 3.52 us / 19.1 KB | 10.07 us / 20.2 KB |
+| Large | **256.75 us / 191.2 KB** | 141.11 us / 692.0 KB | 35.48 us / 190.5 KB | 456.89 us / 200.1 KB |
+| LargeStateTree | **488.27 us / 263.0 KB** | 1,862.22 us / 4.6 MB (3.8x) | 30.36 us / 140.6 KB | 191.85 us / 177.2 KB |
+| VeryLargeStateTree | **20.17 ms / 6.9 MB** | 291.13 ms / 197.4 MB (16.3x) | 1.66 ms / 4.7 MB | 311.73 us / 507.3 KB |
+
+*Benchmarks run on Apple M4 Max, .NET 10.0.0, Arm64 RyuJIT AdvSIMD. Values show Mean / Allocated. Full results in [BENCHMARKS.md](BENCHMARKS.md).*
+
 Run benchmarks yourself:
 
 ```bash

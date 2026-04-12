@@ -17,6 +17,9 @@ src/RustServer/artifacts/
 .idea/
 *.swp
 
+## Benchmarks
+BenchmarkDotNet.Artifacts/
+
 ## OS
 .DS_Store
 Thumbs.db
