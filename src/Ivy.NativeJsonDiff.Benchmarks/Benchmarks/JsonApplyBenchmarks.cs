@@ -11,6 +11,7 @@ using Ivy.NativeJsonDiff.Benchmarks;
 namespace Ivy.NativeJsonDiff.Benchmarks.Benchmarks;
 
 [MemoryDiagnoser]
+[ThreadingDiagnoser]
 [CategoriesColumn]
 [MarkdownExporterAttribute.GitHub]
 [Config(typeof(CiBenchmarkConfig))]
