@@ -6,7 +6,7 @@ namespace Ivy.NativeJsonDiff.Benchmarks.TestData;
 public static class JsonPayloadGenerator
 {
     public static readonly string[] AllCategories =
-        ["Small", "Medium", "Large", "DeepNested", "ArrayHeavy", "ApiResponse", "ConfigFile", "LargeStateTree", "VeryLargeStateTree"];
+        ["Small", "Medium", "Large", "DeepNested", "ArrayHeavy", "ApiResponse", "ConfigFile", "LargeStateTree", "VeryLargeStateTree", "WidgetTree"];
 
     public static (byte[] Old, byte[] New) Generate(string category) => category switch
     {
@@ -19,6 +19,7 @@ public static class JsonPayloadGenerator
         "ConfigFile" => GenerateConfigFile(),
         "LargeStateTree" => GenerateLargeStateTree(),
         "VeryLargeStateTree" => GenerateVeryLargeStateTree(),
+        "WidgetTree" => GenerateWidgetTree(),
         _ => throw new ArgumentException($"Unknown category: {category}")
     };
 
@@ -632,6 +633,85 @@ public static class JsonPayloadGenerator
         };
 
         return (Serialize(oldState), Serialize(newState));
+    }
+
+    private static (byte[] Old, byte[] New) GenerateWidgetTree()
+    {
+        // Mirrors the Ivy-Framework benchmark structure: a widget component tree
+        // with deeply nested objects, arrays of children, and props sub-objects.
+        // 200 form elements, each with 10 child inputs containing props objects.
+        // Target: ~100KB-200KB payload (between ApiResponse and LargeStateTree).
+
+        static Dictionary<string, object> BuildInput(int formId, int inputId, bool mutate)
+        {
+            return new Dictionary<string, object>
+            {
+                ["id"] = $"input-{formId}-{inputId}",
+                ["type"] = "TextInput",
+                ["props"] = new Dictionary<string, object>
+                {
+                    ["value"] = mutate ? $"updated-value-{formId}-{inputId}" : $"value-{formId}-{inputId}",
+                    ["placeholder"] = $"Enter field {inputId}",
+                    ["disabled"] = false,
+                    ["validation"] = new Dictionary<string, object>
+                    {
+                        ["required"] = inputId < 3,
+                        ["maxLength"] = 100 + inputId * 10,
+                        ["pattern"] = inputId % 2 == 0 ? "^[a-zA-Z]+$" : ".*"
+                    }
+                }
+            };
+        }
+
+        static Dictionary<string, object> BuildForm(int formId, bool mutate)
+        {
+            var inputs = new List<object>();
+            for (int i = 0; i < 10; i++)
+            {
+                inputs.Add(BuildInput(formId, i, mutate));
+            }
+
+            return new Dictionary<string, object>
+            {
+                ["id"] = $"form-{formId}",
+                ["type"] = "Form",
+                ["props"] = new Dictionary<string, object>
+                {
+                    ["title"] = mutate ? $"Form {formId} (Updated)" : $"Form {formId}",
+                    ["visible"] = true,
+                    ["order"] = formId
+                },
+                ["children"] = inputs
+            };
+        }
+
+        var oldForms = new List<object>();
+        var newForms = new List<object>();
+
+        for (int i = 0; i < 200; i++)
+        {
+            oldForms.Add(BuildForm(i, false));
+            // Mutate every 5th form's inputs
+            newForms.Add(BuildForm(i, i % 5 == 0));
+        }
+
+        var oldTree = new Dictionary<string, object>
+        {
+            ["id"] = "root",
+            ["type"] = "Application",
+            ["version"] = 1,
+            ["children"] = oldForms
+        };
+
+        var newTree = new Dictionary<string, object>
+        {
+            ["id"] = "root",
+            ["type"] = "Application",
+            ["version"] = 2,
+            ["children"] = newForms
+        };
+
+        return (Serialize(oldTree), Serialize(newTree));
     }
 
     private static byte[] Serialize(object obj) =>

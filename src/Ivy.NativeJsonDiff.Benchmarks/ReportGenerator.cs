@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Ivy.NativeJsonDiff.Benchmarks.TestData;
 
 namespace Ivy.NativeJsonDiff.Benchmarks;
 
@@ -77,6 +78,21 @@ public static partial class ReportGenerator
             File.WriteAllText(outputPath, sb.ToString());
             return;
         }
+
+        // Payload sizes table
+        sb.AppendLine("## Payload Sizes");
+        sb.AppendLine();
+        sb.AppendLine("| Category | Old (bytes) | New (bytes) | Description |");
+        sb.AppendLine("|----------|-------------|-------------|-------------|");
+
+        foreach (var category in JsonPayloadGenerator.AllCategories)
+        {
+            var (oldBytes, newBytes) = JsonPayloadGenerator.Generate(category);
+            sb.AppendLine(
+                $"| {category} | {FormatBytes(oldBytes.Length)} | {FormatBytes(newBytes.Length)} | {GetCategoryDescription(category)} |");
+        }
+
+        sb.AppendLine();
 
         // Group by class, then render tables
         var groups = allBenchmarks.GroupBy(b => b.ClassName).OrderBy(g => g.Key);
@@ -160,6 +176,21 @@ public static partial class ReportGenerator
             >= 1_024 => $"{bytes / 1_024.0:F2} KB",
             _ => $"{bytes} B"
         };
+
+    private static string GetCategoryDescription(string category) => category switch
+    {
+        "Small" => "10 flat key-value pairs (~200B, FFI overhead dominates)",
+        "Medium" => "100 flat key-value pairs (~2KB, FFI overhead visible)",
+        "Large" => "1000 padded key-value pairs",
+        "DeepNested" => "10-level deep nested objects",
+        "ArrayHeavy" => "150-item array with additions/removals",
+        "ApiResponse" => "Realistic API response with nested orders",
+        "ConfigFile" => "Nested application configuration",
+        "LargeStateTree" => "Redux-style state: users, products, carts",
+        "VeryLargeStateTree" => "50 departments x 20 employees with profiles",
+        "WidgetTree" => "Ivy-style widget tree: 200 forms x 10 inputs with props",
+        _ => ""
+    };
 
     [GeneratedRegex(@"Category=(\w+)")]
     private static partial Regex CategoryRegex();

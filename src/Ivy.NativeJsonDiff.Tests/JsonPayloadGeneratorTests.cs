@@ -16,6 +16,7 @@ public class JsonPayloadGeneratorTests
     [InlineData("ConfigFile")]
     [InlineData("LargeStateTree")]
     [InlineData("VeryLargeStateTree")]
+    [InlineData("WidgetTree")]
     public void Generate_ProducesValidJson(string category)
     {
         var (oldBytes, newBytes) = JsonPayloadGenerator.Generate(category);
@@ -87,13 +88,55 @@ public class JsonPayloadGeneratorTests
         Assert.Contains("ConfigFile", JsonPayloadGenerator.AllCategories);
         Assert.Contains("LargeStateTree", JsonPayloadGenerator.AllCategories);
         Assert.Contains("VeryLargeStateTree", JsonPayloadGenerator.AllCategories);
-        Assert.Equal(9, JsonPayloadGenerator.AllCategories.Length);
+        Assert.Contains("WidgetTree", JsonPayloadGenerator.AllCategories);
+        Assert.Equal(10, JsonPayloadGenerator.AllCategories.Length);
     }
 
     [Fact]
     public void Generate_UnknownCategory_Throws()
     {
         Assert.Throws<ArgumentException>(() => JsonPayloadGenerator.Generate("Unknown"));
+    }
+
+    [Fact]
+    public void Generate_WidgetTree_HasExpectedSize()
+    {
+        var (oldBytes, newBytes) = JsonPayloadGenerator.Generate("WidgetTree");
+        // ~400KB: 200 forms x 10 inputs with nested props
+        Assert.InRange(oldBytes.Length, 200_000, 600_000);
+        Assert.InRange(newBytes.Length, 200_000, 600_000);
+    }
+
+    [Fact]
+    public void Generate_WidgetTree_HasExpectedStructure()
+    {
+        var (oldBytes, newBytes) = JsonPayloadGenerator.Generate("WidgetTree");
+
+        var oldDoc = JsonDocument.Parse(oldBytes);
+        var newDoc = JsonDocument.Parse(newBytes);
+
+        // Root has children array with 200 forms
+        var oldChildren = oldDoc.RootElement.GetProperty("children");
+        Assert.Equal(200, oldChildren.GetArrayLength());
+
+        // Each form has 10 input children
+        var firstForm = oldChildren[0];
+        Assert.Equal("Form", firstForm.GetProperty("type").GetString());
+        var inputs = firstForm.GetProperty("children");
+        Assert.Equal(10, inputs.GetArrayLength());
+
+        // Each input has props with value
+        var firstInput = inputs[0];
+        Assert.Equal("TextInput", firstInput.GetProperty("type").GetString());
+        Assert.True(firstInput.GetProperty("props").TryGetProperty("value", out _));
+
+        // Old and new are different
+        Assert.False(oldBytes.SequenceEqual(newBytes));
+
+        // Mutated form (index 0, which is 0 % 5 == 0) has updated title
+        var newChildren = newDoc.RootElement.GetProperty("children");
+        var mutatedForm = newChildren[0];
+        Assert.Contains("Updated", mutatedForm.GetProperty("props").GetProperty("title").GetString());
     }
 
     [Fact]
