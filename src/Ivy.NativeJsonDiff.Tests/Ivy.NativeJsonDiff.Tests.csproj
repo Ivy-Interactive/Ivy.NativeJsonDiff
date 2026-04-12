@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Ivy.NativeJsonDiff/Ivy.NativeJsonDiff.csproj" />
+    <ProjectReference Include="../Ivy.NativeJsonDiff.Benchmarks/Ivy.NativeJsonDiff.Benchmarks.csproj" />
   </ItemGroup>
 
 </Project>
