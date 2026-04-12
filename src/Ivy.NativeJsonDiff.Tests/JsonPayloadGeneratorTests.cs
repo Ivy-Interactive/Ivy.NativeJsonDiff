@@ -95,4 +95,35 @@ public class JsonPayloadGeneratorTests
     {
         Assert.Throws<ArgumentException>(() => JsonPayloadGenerator.Generate("Unknown"));
     }
+
+    [Fact]
+    public void VeryLargeStateTree_UsesArithmeticFormulasMatchingRust()
+    {
+        var (oldBytes, _) = JsonPayloadGenerator.Generate("VeryLargeStateTree");
+        var doc = JsonDocument.Parse(oldBytes);
+        var departments = doc.RootElement.GetProperty("organization").GetProperty("departments");
+
+        // Dept 0, Emp 0: salary = 75000 + ((0*37+0*13) % 50000) = 75000
+        var dept0 = departments[0];
+        var emp0 = dept0.GetProperty("employees")[0];
+        Assert.Equal(75000, emp0.GetProperty("salary").GetInt32());
+
+        // Dept 0, Emp 0, Skill 0: level = (0*3+0)%10+1 = 1, yearsExperience = (0*7+0)%20+1 = 1
+        var skill0 = emp0.GetProperty("profile").GetProperty("skills")[0];
+        Assert.Equal(1, skill0.GetProperty("level").GetInt32());
+        Assert.Equal(1, skill0.GetProperty("yearsExperience").GetInt32());
+
+        // Dept 5, Emp 3, Skill 2: level = (2*3+3)%10+1 = 10, yearsExperience = (2*7+5)%20+1 = 20
+        var dept5 = departments[5];
+        var emp3 = dept5.GetProperty("employees")[3];
+        var skill2 = emp3.GetProperty("profile").GetProperty("skills")[2];
+        Assert.Equal(10, skill2.GetProperty("level").GetInt32());
+        Assert.Equal(20, skill2.GetProperty("yearsExperience").GetInt32());
+
+        // Dept 5, Emp 3: salary = 75000 + ((5*37+3*13) % 50000) = 75000 + (224 % 50000) = 75224
+        Assert.Equal(75224, emp3.GetProperty("salary").GetInt32());
+
+        // Dept 0, Emp 0: performanceScore = ((0*17+0*23) % 500) / 100.0 = 0.0
+        Assert.Equal(0.0, emp0.GetProperty("profile").GetProperty("metadata").GetProperty("performanceScore").GetDouble());
+    }
 }
