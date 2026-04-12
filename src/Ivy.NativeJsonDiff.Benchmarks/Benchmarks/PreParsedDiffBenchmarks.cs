@@ -46,9 +46,9 @@ public class PreParsedDiffBenchmarks
     }
 
     [BenchmarkCategory("PreParsed"), Benchmark(Baseline = true)]
-    public JsonNode? NativeJsonDiff()
+    public JsonNode? JsonDiffer()
     {
-        return Ivy.NativeJsonDiff.NativeJsonDiff.ComputePatch(_oldBytes, _newBytes);
+        return Ivy.NativeJsonDiff.JsonDiffer.ComputePatch(_oldBytes, _newBytes);
     }
 
     [BenchmarkCategory("PreParsed"), Benchmark]

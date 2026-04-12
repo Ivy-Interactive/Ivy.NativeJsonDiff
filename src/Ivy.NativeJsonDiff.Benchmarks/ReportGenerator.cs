@@ -89,7 +89,7 @@ public static partial class ReportGenerator
             sb.AppendLine("|----------|--------|------|-----------|");
 
             var baseline = group
-                .Where(b => b.Method.Contains("NativeJsonDiff"))
+                .Where(b => b.Method.Contains("JsonDiffer"))
                 .ToDictionary(b => b.Category, b => b);
 
             foreach (var bm in group.OrderBy(b => b.Category).ThenBy(b => b.MeanNs))
@@ -117,7 +117,7 @@ public static partial class ReportGenerator
         foreach (var cat in categories)
         {
             var catBenchmarks = allBenchmarks.Where(b => b.Category == cat).ToList();
-            var native = catBenchmarks.FirstOrDefault(b => b.Method.Contains("NativeJsonDiff"));
+            var native = catBenchmarks.FirstOrDefault(b => b.Method.Contains("JsonDiffer"));
             if (native == null) continue;
 
             var competitors = catBenchmarks.Where(b => b != native).ToList();
@@ -127,7 +127,7 @@ public static partial class ReportGenerator
             if (slowest != null && native.MeanNs > 0)
             {
                 var speedup = slowest.MeanNs / native.MeanNs;
-                sb.AppendLine($"- **{cat}**: NativeJsonDiff is up to **{speedup:F1}x faster** than {slowest.Method}");
+                sb.AppendLine($"- **{cat}**: JsonDiffer is up to **{speedup:F1}x faster** than {slowest.Method}");
 
                 if (native.AllocatedBytes > 0 && slowest.AllocatedBytes > 0)
                 {

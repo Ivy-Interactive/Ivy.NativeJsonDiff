@@ -56,7 +56,7 @@ public class ReportGeneratorTests
           "Title": "Test",
           "Benchmarks": [
             {
-              "Method": "NativeJsonDiff",
+              "Method": "JsonDiffer",
               "Type": "PreParsedDiffBenchmarks",
               "Parameters": "Category=Small",
               "Statistics": { "Mean": 1000.0 },
@@ -83,7 +83,7 @@ public class ReportGeneratorTests
             var content = File.ReadAllText(outputPath);
             Assert.Contains("# Benchmark Results", content);
             Assert.Contains("PreParsedDiffBenchmarks", content);
-            Assert.Contains("NativeJsonDiff", content);
+            Assert.Contains("JsonDiffer", content);
             Assert.Contains("JsonDiffPatchNet", content);
             Assert.Contains("Highlights", content);
         }

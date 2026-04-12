@@ -32,9 +32,9 @@ public class EndToEndDiffBenchmarks
     }
 
     [BenchmarkCategory("EndToEnd"), Benchmark(Baseline = true)]
-    public JsonNode? NativeJsonDiff_E2E()
+    public JsonNode? JsonDiffer_E2E()
     {
-        return Ivy.NativeJsonDiff.NativeJsonDiff.ComputePatch(_oldBytes, _newBytes);
+        return Ivy.NativeJsonDiff.JsonDiffer.ComputePatch(_oldBytes, _newBytes);
     }
 
     [BenchmarkCategory("EndToEnd"), Benchmark]

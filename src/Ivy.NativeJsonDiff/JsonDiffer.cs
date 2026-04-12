@@ -8,14 +8,14 @@ namespace Ivy.NativeJsonDiff;
 /// A zero-allocation, stateless FFI wrapper that calculates massive JSON-patch
 /// differences purely using Rust cdylib math, destroying the C# execution bottlenecks!
 /// </summary>
-public static class NativeJsonDiff
+public static class JsonDiffer
 {
     private const string RustLib = "rustserver";
     private static IntPtr _cachedHandle = IntPtr.Zero;
 
-    static NativeJsonDiff()
+    static JsonDiffer()
     {
-        NativeLibrary.SetDllImportResolver(typeof(NativeJsonDiff).Assembly, ResolveDllImport);
+        NativeLibrary.SetDllImportResolver(typeof(JsonDiffer).Assembly, ResolveDllImport);
     }
 
     private static IntPtr ResolveDllImport(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
@@ -107,7 +107,7 @@ public static class NativeJsonDiff
         catch (DllNotFoundException ex)
         {
             var probePath = GetProbePath();
-            throw new InvalidOperationException($"[NativeJsonDiff Error] Failed to load native library '{RustLib}'. \n" +
+            throw new InvalidOperationException($"[JsonDiffer Error] Failed to load native library '{RustLib}'. \n" +
                 $"RuntimeIdentifier: {GetRuntimeIdentifier()}\n" +
                 $"Probed Path: {probePath}\n" +
                 $"File Exists: {File.Exists(probePath)}\n" +
@@ -115,7 +115,7 @@ public static class NativeJsonDiff
         }
         catch (Exception ex)
         {
-            throw new InvalidOperationException($"[NativeJsonDiff Error] Failed to apply patch from FFI layer.", ex);
+            throw new InvalidOperationException($"[JsonDiffer Error] Failed to apply patch from FFI layer.", ex);
         }
         finally
         {
@@ -154,7 +154,7 @@ public static class NativeJsonDiff
         catch (DllNotFoundException ex)
         {
             var probePath = GetProbePath();
-            throw new InvalidOperationException($"[NativeJsonDiff Error] Failed to load native library '{RustLib}'. \n" +
+            throw new InvalidOperationException($"[JsonDiffer Error] Failed to load native library '{RustLib}'. \n" +
                 $"RuntimeIdentifier: {GetRuntimeIdentifier()}\n" +
                 $"Probed Path: {probePath}\n" +
                 $"File Exists: {File.Exists(probePath)}\n" +
@@ -162,7 +162,7 @@ public static class NativeJsonDiff
         }
         catch (Exception ex)
         {
-            throw new InvalidOperationException($"[NativeJsonDiff Error] Failed to compute patch from FFI layer.", ex);
+            throw new InvalidOperationException($"[JsonDiffer Error] Failed to compute patch from FFI layer.", ex);
         }
         finally
         {
