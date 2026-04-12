@@ -516,18 +516,20 @@ public static class JsonPayloadGenerator
     {
         // Target: ~2MB per document with deeply hierarchical structure
         // 50 departments x 20 employees x nested profile (address, 22 skills, metadata)
-        var rng = new Random(42);
+        // Arithmetic expressions match Rust generate_very_large_state_tree() in diff_bench.rs
+        // for cross-language benchmark comparison parity (no RNG needed).
 
-        static Dictionary<string, object> BuildEmployee(int deptId, int empId, Random rng, bool mutate)
+        static Dictionary<string, object> BuildEmployee(int deptId, int empId, bool mutate)
         {
+            var salary = 75000 + ((deptId * 37 + empId * 13) % 50000);
             var skills = new List<object>();
             for (int s = 0; s < 22; s++)
             {
                 skills.Add(new Dictionary<string, object>
                 {
                     ["name"] = mutate && s == 0 ? $"updated_skill_{deptId}_{empId}" : $"skill_{s}",
-                    ["level"] = rng.Next(1, 10),
-                    ["yearsExperience"] = rng.Next(1, 20)
+                    ["level"] = (s * 3 + empId) % 10 + 1,
+                    ["yearsExperience"] = (s * 7 + deptId) % 20 + 1
                 });
             }
 
@@ -537,7 +539,7 @@ public static class JsonPayloadGenerator
                 ["name"] = mutate ? $"Employee {empId} (Promoted)" : $"Employee {empId}",
                 ["email"] = mutate ? $"emp{empId}.new@dept{deptId}.example.com" : $"emp{empId}@dept{deptId}.example.com",
                 ["active"] = true,
-                ["salary"] = mutate ? 75000 + rng.Next(0, 50000) + 5000 : 75000 + rng.Next(0, 50000),
+                ["salary"] = mutate ? salary + 5000 : salary,
                 ["profile"] = new Dictionary<string, object>
                 {
                     ["address"] = new Dictionary<string, object>
@@ -553,7 +555,7 @@ public static class JsonPayloadGenerator
                     {
                         ["hireDate"] = $"20{15 + (empId % 10):D2}-{(empId % 12) + 1:D2}-{(empId % 28) + 1:D2}",
                         ["lastReview"] = mutate ? "2026-03-15" : "2025-12-01",
-                        ["performanceScore"] = mutate ? rng.NextDouble() * 2 + 3 : rng.NextDouble() * 5,
+                        ["performanceScore"] = mutate ? 3.0 + ((deptId * 17 + empId * 23) % 200) / 100.0 : ((deptId * 17 + empId * 23) % 500) / 100.0,
                         ["notes"] = $"Employee notes for emp {empId} in department {deptId}. This contains detailed performance information and career progression data."
                     }
                 }
@@ -565,9 +567,6 @@ public static class JsonPayloadGenerator
 
         for (int d = 0; d < 50; d++)
         {
-            var oldRng = new Random(42 + d);
-            var newRng = new Random(42 + d);
-
             var oldEmployees = new List<object>();
             var newEmployees = new List<object>();
 
@@ -575,8 +574,8 @@ public static class JsonPayloadGenerator
             {
                 // Mutate ~5% of employees: 1 per department (every 20th in each dept)
                 bool shouldMutate = e == d % 20;
-                oldEmployees.Add(BuildEmployee(d, e, oldRng, false));
-                newEmployees.Add(BuildEmployee(d, e, newRng, shouldMutate));
+                oldEmployees.Add(BuildEmployee(d, e, false));
+                newEmployees.Add(BuildEmployee(d, e, shouldMutate));
             }
 
             oldDepartments.Add(new Dictionary<string, object>
