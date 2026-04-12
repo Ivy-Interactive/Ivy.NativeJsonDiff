@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using BenchmarkDotNet.Attributes;
+using BenchmarkDotNet.Configs;
 using Ivy.NativeJsonDiff.Benchmarks.TestData;
 using Json.Patch;
 using JsonDiffPatchDotNet;
@@ -11,10 +12,10 @@ namespace Ivy.NativeJsonDiff.Benchmarks.Benchmarks;
 
 [MemoryDiagnoser]
 [CategoriesColumn]
-[MarkdownExporterAttribute.GitHub]
+[Config(typeof(BenchmarkConfig))]
 public class EndToEndDiffBenchmarks
 {
-    [Params("Small", "Medium", "Large", "DeepNested", "ArrayHeavy", "ApiResponse", "ConfigFile", "LargeStateTree", "VeryLargeStateTree")]
+    [Params("Small", "Medium", "Large", "DeepNested", "ArrayHeavy", "ApiResponse", "ConfigFile", "LargeStateTree", "VeryLargeStateTree", "WidgetTree")]
     public string Category { get; set; } = null!;
 
     private byte[] _oldBytes = null!;
