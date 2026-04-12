@@ -103,4 +103,85 @@ public class NativeJsonDiffTests
         var patchArray = patch.AsArray();
         Assert.True(patchArray.Count >= 2, "Should have at least 2 operations (replace a, remove c, add d)");
     }
+
+    [Fact]
+    public void ApplyPatch_ReplaceValue_ReturnsUpdatedDocument()
+    {
+        var json = Encoding.UTF8.GetBytes("""{"name":"Alice","age":30}""");
+        var patch = Encoding.UTF8.GetBytes("""[{"op":"replace","path":"/age","value":31}]""");
+
+        var result = NativeJsonDiff.ApplyPatch(json, patch);
+
+        Assert.NotNull(result);
+        Assert.Equal("Alice", result["name"]!.GetValue<string>());
+        Assert.Equal(31, result["age"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void ApplyPatch_AddField_ReturnsDocumentWithNewField()
+    {
+        var json = Encoding.UTF8.GetBytes("""{"name":"Alice"}""");
+        var patch = Encoding.UTF8.GetBytes("""[{"op":"add","path":"/email","value":"a@b.com"}]""");
+
+        var result = NativeJsonDiff.ApplyPatch(json, patch);
+
+        Assert.NotNull(result);
+        Assert.Equal("Alice", result["name"]!.GetValue<string>());
+        Assert.Equal("a@b.com", result["email"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void ApplyPatch_RemoveField_ReturnsDocumentWithoutField()
+    {
+        var json = Encoding.UTF8.GetBytes("""{"name":"Alice","age":30}""");
+        var patch = Encoding.UTF8.GetBytes("""[{"op":"remove","path":"/age"}]""");
+
+        var result = NativeJsonDiff.ApplyPatch(json, patch);
+
+        Assert.NotNull(result);
+        Assert.Equal("Alice", result["name"]!.GetValue<string>());
+        Assert.Null(result["age"]);
+    }
+
+    [Fact]
+    public void ApplyPatch_EmptyPatch_ReturnsOriginalDocument()
+    {
+        var json = Encoding.UTF8.GetBytes("""{"name":"Alice","age":30}""");
+        var patch = Encoding.UTF8.GetBytes("""[]""");
+
+        var result = NativeJsonDiff.ApplyPatch(json, patch);
+
+        Assert.NotNull(result);
+        Assert.Equal("Alice", result["name"]!.GetValue<string>());
+        Assert.Equal(30, result["age"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void ApplyPatch_NullInput_ReturnsNull()
+    {
+        var json = Encoding.UTF8.GetBytes("""{"name":"Alice"}""");
+        var patch = Encoding.UTF8.GetBytes("""[{"op":"add","path":"/x","value":1}]""");
+
+        Assert.Null(NativeJsonDiff.ApplyPatch(null!, patch));
+        Assert.Null(NativeJsonDiff.ApplyPatch(json, null!));
+        Assert.Null(NativeJsonDiff.ApplyPatch(Array.Empty<byte>(), patch));
+        Assert.Null(NativeJsonDiff.ApplyPatch(json, Array.Empty<byte>()));
+    }
+
+    [Fact]
+    public void ApplyPatch_RoundTrip_ComputeThenApply()
+    {
+        var oldJson = Encoding.UTF8.GetBytes("""{"name":"Alice","age":30}""");
+        var newJson = Encoding.UTF8.GetBytes("""{"name":"Alice","age":31}""");
+
+        var patch = NativeJsonDiff.ComputePatch(oldJson, newJson);
+        Assert.NotNull(patch);
+
+        var patchBytes = Encoding.UTF8.GetBytes(patch.ToJsonString());
+        var result = NativeJsonDiff.ApplyPatch(oldJson, patchBytes);
+
+        Assert.NotNull(result);
+        Assert.Equal("Alice", result["name"]!.GetValue<string>());
+        Assert.Equal(31, result["age"]!.GetValue<int>());
+    }
 }
