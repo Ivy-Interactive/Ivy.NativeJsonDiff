@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Package version (e.g. 1.0.0)'
-        required: true
+        description: 'Package version override (e.g. 1.0.0). Leave empty to use Directory.Build.props version.'
+        required: false
         type: string
   push:
     tags: ['v*']
@@ -129,11 +129,15 @@ jobs:
       - name: Determine version
         id: version
         run: |
+          # Read version from Directory.Build.props (source of truth)
+          PROPS_VERSION=$(grep -oP '<Version>\K[^<]+' Directory.Build.props)
           if [ -n "${{ inputs.version }}" ]; then
             echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
-          else
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
             TAG="${GITHUB_REF#refs/tags/v}"
             echo "version=$TAG" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=$PROPS_VERSION" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Pack NuGet
