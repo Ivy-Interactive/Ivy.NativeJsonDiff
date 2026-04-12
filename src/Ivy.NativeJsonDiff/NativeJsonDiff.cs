@@ -72,7 +72,57 @@ public static class NativeJsonDiff
         out int out_len);
 
     [DllImport(RustLib, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr rustserver_apply_patch(
+        IntPtr json_ptr, int json_len,
+        IntPtr patch_ptr, int patch_len,
+        out int out_len);
+
+    [DllImport(RustLib, CallingConvention = CallingConvention.Cdecl)]
     private static extern void rustserver_free_string(IntPtr s);
+
+    public static JsonNode? ApplyPatch(byte[] jsonBytes, byte[] patchBytes)
+    {
+        if (jsonBytes == null || jsonBytes.Length == 0 || patchBytes == null || patchBytes.Length == 0)
+            return null;
+
+        var handleJson = GCHandle.Alloc(jsonBytes, GCHandleType.Pinned);
+        var handlePatch = GCHandle.Alloc(patchBytes, GCHandleType.Pinned);
+
+        try
+        {
+            IntPtr cstr = rustserver_apply_patch(
+                handleJson.AddrOfPinnedObject(), jsonBytes.Length,
+                handlePatch.AddrOfPinnedObject(), patchBytes.Length,
+                out int outLen
+            );
+
+            if (cstr == IntPtr.Zero || outLen == 0)
+                return null;
+
+            string resultStr = Marshal.PtrToStringUTF8(cstr, outLen);
+            rustserver_free_string(cstr);
+
+            return JsonNode.Parse(resultStr);
+        }
+        catch (DllNotFoundException ex)
+        {
+            var probePath = GetProbePath();
+            throw new InvalidOperationException($"[NativeJsonDiff Error] Failed to load native library '{RustLib}'. \n" +
+                $"RuntimeIdentifier: {GetRuntimeIdentifier()}\n" +
+                $"Probed Path: {probePath}\n" +
+                $"File Exists: {File.Exists(probePath)}\n" +
+                $"BaseDirectory: {AppDomain.CurrentDomain.BaseDirectory}", ex);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"[NativeJsonDiff Error] Failed to apply patch from FFI layer.", ex);
+        }
+        finally
+        {
+            handleJson.Free();
+            handlePatch.Free();
+        }
+    }
 
     public static JsonNode? ComputePatch(byte[] oldTreeBytes, byte[] newTreeBytes)
     {
