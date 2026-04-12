@@ -15,6 +15,7 @@ public class JsonPayloadGeneratorTests
     [InlineData("ApiResponse")]
     [InlineData("ConfigFile")]
     [InlineData("LargeStateTree")]
+    [InlineData("VeryLargeStateTree")]
     public void Generate_ProducesValidJson(string category)
     {
         var (oldBytes, newBytes) = JsonPayloadGenerator.Generate(category);
@@ -59,6 +60,15 @@ public class JsonPayloadGeneratorTests
     }
 
     [Fact]
+    public void Generate_VeryLargeStateTree_HasExpectedSize()
+    {
+        var (oldBytes, newBytes) = JsonPayloadGenerator.Generate("VeryLargeStateTree");
+        // ~1MB expected
+        Assert.InRange(oldBytes.Length, 500_000, 5_000_000);
+        Assert.InRange(newBytes.Length, 500_000, 5_000_000);
+    }
+
+    [Fact]
     public void Generate_OldAndNew_AreDifferent()
     {
         foreach (var category in JsonPayloadGenerator.AllCategories)
@@ -76,7 +86,8 @@ public class JsonPayloadGeneratorTests
         Assert.Contains("ApiResponse", JsonPayloadGenerator.AllCategories);
         Assert.Contains("ConfigFile", JsonPayloadGenerator.AllCategories);
         Assert.Contains("LargeStateTree", JsonPayloadGenerator.AllCategories);
-        Assert.Equal(8, JsonPayloadGenerator.AllCategories.Length);
+        Assert.Contains("VeryLargeStateTree", JsonPayloadGenerator.AllCategories);
+        Assert.Equal(9, JsonPayloadGenerator.AllCategories.Length);
     }
 
     [Fact]
